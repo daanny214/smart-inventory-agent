@@ -64,6 +64,37 @@ about 6% of product-days. That's the problem the agent has to fix.
 empty, and how reliable each supplier really is. The agent never reads it; it's only used to score
 forecasts and decisions.
 
+## Forecasting
+
+For each product, a Poisson regression learns from a year of sales how much the weekday, salary
+week, December, school resumption, Ramadan, Eid, Easter and our price against competitors move
+demand. Days the product sold out are left out of training: those sales show what was on the
+shelf, not what customers wanted.
+
+```bash
+python -m forecasting            # what runs out in the next 14 days, and when
+python -m forecasting.backtest   # how accurate the forecasts are
+```
+
+The outlook gives each product a chance of running out each day, from stock, orders due in and
+the forecast: an **early warning** (20% chance) and a **likely** date (50%).
+
+### Accuracy
+
+Thirteen two-week forecasts (June to December 2026), scored against what customers really
+wanted, including those turned away from an empty shelf. WAPE is total error as a share of
+total demand (lower is better).
+
+| Model | WAPE |
+|---|---|
+| Moving average (the shopkeeper's rule of thumb) | 30.7% |
+| **Calendar Poisson** | **26.9%** |
+| Best possible (only day-to-day chance left) | 24.2% |
+
+The model closes about 60% of the gap between the rule of thumb and the best any model could
+do. The biggest gains are on stationery (school resumption), drinks and noodles. Slow sellers
+such as diapers stay hard: selling one a day, chance dominates.
+
 ## Stack
 
 Python · pandas · statsmodels · APScheduler · Supabase (Postgres) · Gemini · FastAPI
@@ -82,8 +113,8 @@ tests/
 
 ## Roadmap
 
-1. Data center: realistic fake shop data
-2. Forecasting, with measured accuracy
+1. ~~Data center: realistic fake shop data~~ ✓
+2. ~~Forecasting, with measured accuracy~~ ✓
 3. Agent loop
 4. Purchase orders, approved by the owner
 5. Dashboard
