@@ -36,9 +36,13 @@ Forecast error over thirteen two-week forecasts (WAPE, lower is better): moving 
   sends the WhatsApp message. Nothing goes out on its own.
 - **Gemini** writes the supplier messages and the owner's morning note. Every number in its text
   is checked against the order; if it adds or changes one, a plain template is used instead.
-- **The app:** Today (what needs the owner), Orders, Stock and each product, Suppliers, Prices,
-  Ask the agent (questions answered from the shop's data, numbers checked), Agent (run it now,
-  past plans, settings) and Performance. The server plans every morning on a schedule.
+- **The app:** Today (what needs the owner), Sell (the till), Sales, Orders, Stock and each
+  product (add, edit, count), Suppliers, Prices, Ask the agent (a chat that knows the shop;
+  numbers checked), Agent (run it now, past plans, settings) and Performance. The server plans
+  every morning on a schedule.
+- **The shop's records** live in `state/shop.db` (SQLite). On first run it is filled with the
+  sample history; from then on every sale, new product and delivery is real, and the agent
+  learns from each finished day.
 
 ## Run it
 
