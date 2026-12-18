@@ -33,6 +33,11 @@ class Snapshot:
     source: DataSource
     settings: Settings = field(default_factory=Settings)
 
+    def refresh(self, *names: str) -> None:
+        """Forget worked-out parts so they're read again (e.g. "stock" after a sale)."""
+        for name in names:
+            self.__dict__.pop(name, None)
+
     @cached_property
     def today(self) -> date:
         return self.source.today()
@@ -69,7 +74,24 @@ class Snapshot:
                     "status": _status(row.likely_out, self.today),
                 }
             )
-        order = {"critical": 0, "warning": 1, "ok": 2}
+        stock = self.source.stock().set_index("product_id").on_hand
+        for product_id in self.products.index.difference([r["product_id"] for r in rows]):
+            product = self.products.loc[product_id]
+            rows.append(
+                {
+                    "product_id": product_id,
+                    "name": product["name"],
+                    "category": product.category,
+                    "on_hand": int(stock.get(product_id, 0)),
+                    "on_order": 0,
+                    "daily_forecast": 0.0,
+                    "days_of_cover": None,
+                    "early_warning": None,
+                    "likely_out": None,
+                    "status": "new",
+                }
+            )
+        order = {"critical": 0, "warning": 1, "ok": 2, "new": 3}
         far = self.today + timedelta(days=365)
         return sorted(rows, key=lambda r: (order[r["status"]], r["likely_out"] or far))
 
@@ -95,7 +117,8 @@ class Snapshot:
     def product(self, product_id: str) -> dict:
         if product_id not in self.products.index:
             raise KeyError(product_id)
-        history = product_histories(self.source, self.today)[product_id].tail(HISTORY_DAYS)
+        histories = product_histories(self.source, self.today)
+        history = histories[product_id].tail(HISTORY_DAYS) if product_id in histories else None
         ahead = self.forecasts[self.forecasts.product_id == product_id]
         orders = self.source.open_orders()
         orders = orders[orders.product_id == product_id]
@@ -117,7 +140,7 @@ class Snapshot:
             "decision": self.decision(product_id),
             "history": [
                 {"date": day, "sold": int(row.units_sold), "sold_out": bool(row.sold_out)}
-                for day, row in history.iterrows()
+                for day, row in (history.iterrows() if history is not None else [])
             ],
             "forecast": [
                 {"date": row.date, "value": round(float(row.forecast), 2)}

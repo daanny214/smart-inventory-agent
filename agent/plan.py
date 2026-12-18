@@ -72,7 +72,10 @@ def make_plan(source: DataSource, settings: Settings | None = None) -> DailyPlan
     histories = product_histories(source, today)
 
     needed, soon = [], []
+    forecast_ids = set(forecasts.product_id)
     for product_id, row in products.iterrows():
+        if product_id not in forecast_ids:
+            continue  # a new product without enough sales to plan from
         mine = open_orders[open_orders.product_id == product_id]
         args = dict(
             product_id=product_id,
