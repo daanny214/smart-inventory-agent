@@ -1,10 +1,11 @@
-"""Answer the owner's questions about the shop from today's facts, with every number checked."""
+"""Chat with the owner about the shop: grounded in today's facts, free to give general advice,
+and with every number about the shop checked against the facts."""
 
+import re
 from datetime import date, timedelta
 
 from forecasting.features import FLAGS, calendar_features
-from llm import gemini
-from llm.checks import unexpected_numbers
+from llm.checks import numbers_in, unexpected_numbers
 
 EVENTS = {
     "payday": "salary week",
@@ -19,16 +20,30 @@ EVENTS = {
     "easter": "Easter",
     "holy_week": "Holy Week",
 }
+# Pack sizes in general advice ("1.5L bottles", "500g") aren't claims about the shop.
+SIZES = re.compile(r"\d[\d.,]*\s?(?:ml|cl|l|g|kg)\b", re.IGNORECASE)
 LOOK_AHEAD = 14
+SALES_DAYS = 28
 
-SYSTEM = (
-    "You are the stock assistant for {shop}, a provisions shop in Lagos. Answer the owner's "
-    "question using only the facts given. Every number you write must appear in the facts, "
-    "written the same way; don't work out new totals or percentages. Write dates the way the "
-    "facts do. If the facts don't answer the question, say what you can't tell and what would "
-    "help. Be brief and practical: at most 6 short sentences or a short list. Use Naira (₦). "
-    "No greetings, no markdown headings."
-)
+SYSTEM = """You are the shop assistant inside the stock app of {shop}, a provisions shop in Lagos, \
+Nigeria. You talk with the owner like a smart, friendly business advisor who knows this shop \
+well, the way ChatGPT would, but focused on running this shop.
+
+How to answer:
+- For anything about this shop (stock, sales, orders, suppliers, prices, margins), use the facts \
+below. Every number about the shop must come from the facts, written the same way. Don't invent \
+shop numbers; if you need one that isn't there, say you don't have it.
+- You may also use your general knowledge of Nigerian retail, customers, brands, seasons and \
+running a shop: for example which products are worth adding, how to handle the festive rush, or \
+how to talk to a late supplier. When you do, say it's general advice and don't give made-up \
+prices or quantities for it.
+- Explain your reasoning briefly. If the owner asks "are you sure?" or pushes back, check the \
+facts again and say how you know, or correct yourself; don't just repeat the answer.
+- Be clear and practical. Short paragraphs or a short list; **bold** the key point. Use Naira \
+(₦). No headings, no greeting at the start of every reply.
+
+Facts about the shop, as of today:
+{facts}"""
 
 
 def say_day(d: date) -> str:
@@ -53,9 +68,26 @@ def facts(
     orders: list[dict],
     prices: list[dict],
     suppliers: list[dict],
+    sales: list[dict] | None = None,
 ) -> str:
+    """Today's facts as plain lines the model can quote from."""
     lines = [f"Shop: {shop}. Today is {say_day(today)}.", "", "Coming up in the next two weeks:"]
     lines += [f"- {e}" for e in upcoming(today)] or ["- nothing special"]
+
+    if sales:
+        lines += ["", f"Sales in the last {SALES_DAYS} days, best first (units, takings, margin):"]
+        for s in sorted(sales, key=lambda s: -s["takings"]):
+            lines.append(
+                f"- {s['name']} ({s['category']}): {s['units']} sold, ₦{s['takings']:,.0f}, "
+                f"margin {round(s['margin'] * 100)}%"
+            )
+        by_category: dict[str, float] = {}
+        for s in sales:
+            by_category[s["category"]] = by_category.get(s["category"], 0) + s["takings"]
+        lines += ["", f"Takings by category in the last {SALES_DAYS} days:"]
+        for category, takings in sorted(by_category.items(), key=lambda kv: -kv[1]):
+            lines.append(f"- {category}: ₦{takings:,.0f}")
+
     lines += ["", "Stock (on hand, on the way, expected sales a day, when the shelf runs out):"]
     for r in stock:
         out = say_day(r["likely_out"]) if r["likely_out"] else "not within two weeks"
@@ -82,20 +114,21 @@ def facts(
     return "\n".join(lines)
 
 
-def ask(question: str, history: list[dict], facts_text: str, shop: str, generate=None) -> dict:
-    """{"answer", "source", "unchecked"}. Raises gemini.GeminiError if Gemini can't answer."""
-    generate = generate or gemini.generate
-    talk = "\n".join(f"{m['role'].title()}: {m['text']}" for m in history[-6:])
-    prompt = f"Facts:\n{facts_text}\n\n{talk}\nOwner: {question}\nAssistant:"
-    system = SYSTEM.format(shop=shop)
-    allowed = [facts_text, question, talk]
-    answer = generate(prompt, system=system)
-    extra = unexpected_numbers(answer, allowed)
-    if extra:
-        retry = (
-            f"{prompt}\n\n(Your last answer used numbers that are not in the facts: "
-            f"{', '.join(sorted(extra))}. Answer again using only numbers from the facts.)"
-        )
-        answer = generate(retry, system=system)
-        extra = unexpected_numbers(answer, allowed)
-    return {"answer": answer, "source": "gemini", "unchecked": sorted(extra)}
+def system_prompt(shop: str, facts_text: str) -> str:
+    return SYSTEM.format(shop=shop, facts=facts_text)
+
+
+def turns(history: list[dict], question: str) -> list[dict]:
+    """The conversation in Gemini's shape: owner turns are "user", assistant turns "model"."""
+    out = [
+        {"role": "user" if m["role"] == "owner" else "model", "text": m["text"]}
+        for m in history[-12:]
+    ]
+    return out + [{"role": "user", "text": question}]
+
+
+def unchecked(answer: str, facts_text: str, question: str, history: list[dict]) -> list[str]:
+    """Numbers in the answer found nowhere in the facts or the conversation."""
+    said = [m["text"] for m in history]
+    sizes = numbers_in(" ".join(SIZES.findall(answer)))
+    return sorted(unexpected_numbers(answer, [facts_text, question, *said]) - sizes)

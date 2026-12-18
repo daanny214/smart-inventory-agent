@@ -1,6 +1,7 @@
 from datetime import date
 
-from agent.ask import ask, facts, upcoming
+from agent.ask import facts, system_prompt, turns, unchecked, upcoming
+from agent.chats import ChatStore
 
 FACTS = facts(
     "Oja Stores",
@@ -19,32 +20,48 @@ FACTS = facts(
     [],
     [],
     [],
+    [
+        {
+            "name": "Coca-Cola 50cl",
+            "category": "drinks",
+            "units": 1200,
+            "takings": 780000.0,
+            "margin": 0.24,
+        }
+    ],
 )
 
 
-def test_facts_name_the_season_and_the_stock():
+def test_facts_name_the_season_stock_and_sales():
     assert any("Christmas rush" in event for event in upcoming(date(2026, 12, 17)))
-    assert "Coca-Cola 50cl" in FACTS and "95 on hand" in FACTS and "Sat 19 Dec" in FACTS
+    assert "95 on hand" in FACTS and "Sat 19 Dec" in FACTS
+    assert "1200 sold, ₦780,000, margin 24%" in FACTS and "- drinks: ₦780,000" in FACTS
+    assert FACTS in system_prompt("Oja Stores", FACTS)
 
 
-def test_answer_with_known_numbers_passes():
-    reply = ask(
-        "When does Coke run out?",
-        [],
-        FACTS,
-        "Oja Stores",
-        generate=lambda prompt, system: "Coca-Cola 50cl runs out Sat 19 Dec; 95 left.",
-    )
-    assert reply["unchecked"] == []
+def test_turns_map_roles_for_gemini():
+    history = [{"role": "owner", "text": "hi"}, {"role": "assistant", "text": "hello"}]
+    assert turns(history, "and milk?") == [
+        {"role": "user", "text": "hi"},
+        {"role": "model", "text": "hello"},
+        {"role": "user", "text": "and milk?"},
+    ]
 
 
-def test_made_up_numbers_are_retried_then_flagged():
-    calls = []
+def test_numbers_not_in_the_facts_are_flagged():
+    assert unchecked("Coca-Cola runs out Sat 19 Dec; 95 left.", FACTS, "when?", []) == []
+    assert unchecked("Order 300 crates.", FACTS, "how much?", []) == ["300"]
+    assert unchecked("Try 1.5L bottles and 500g packs.", FACTS, "ideas?", []) == []
+    assert unchecked("You said 300.", FACTS, "ok", [{"role": "owner", "text": "300?"}]) == []
 
-    def generate(prompt, system):
-        calls.append(prompt)
-        return "Order 300 crates."
 
-    reply = ask("How much Coke?", [], FACTS, "Oja Stores", generate=generate)
-    assert len(calls) == 2 and "300" in calls[1]
-    assert reply["unchecked"] == ["300"]
+def test_chats_are_kept_and_titled(tmp_path):
+    store = ChatStore(tmp_path / "chats.json")
+    chat = store.create()
+    store.add(chat["id"], "owner", "What should I stock up on before Christmas this year please?")
+    store.add(chat["id"], "assistant", "Drinks.", unchecked=[])
+    saved = store.get(chat["id"])
+    assert saved["title"].startswith("What should I stock up on") and len(saved["messages"]) == 2
+    assert store.all()[0]["id"] == chat["id"] and "messages" not in store.all()[0]
+    store.delete(chat["id"])
+    assert store.all() == []
