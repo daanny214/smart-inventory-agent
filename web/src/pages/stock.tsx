@@ -1,0 +1,93 @@
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+
+import { StockBar } from "../components/stock-bar";
+import { Loaded, PageHead } from "../components/ui";
+import { fmt, title } from "../lib/format";
+import { useStock, useToday } from "../lib/queries";
+import type { StockRow } from "../lib/types";
+
+const STATUS = [
+  { value: "", label: "All" },
+  { value: "critical", label: "Empty within 3 days" },
+  { value: "warning", label: "Empty this week" },
+  { value: "ok", label: "Fine" },
+];
+
+const Table = ({ rows, day }: { rows: StockRow[]; day: string }) => (
+  <div className="table-wrap">
+    <table className="table stack stock-table">
+      <thead>
+        <tr><th>Product</th><th>Supplier</th><th className="num">On shelf</th><th className="num">On the way</th><th className="num">A day</th><th>Runs out</th><th>Act by</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.product_id}>
+            <td><Link to={`/stock/${r.product_id}`}>{r.name}</Link><span className="sub-cell">{title(r.category)}</span></td>
+            <td>{r.supplier}</td>
+            <td className="num">{r.on_hand}</td>
+            <td className="num">{r.on_order || "–"}</td>
+            <td className="num">{r.daily_forecast.toFixed(1)}</td>
+            <td><StockBar row={r} today={day} /></td>
+            <td className="nowrap">{r.early_warning ? fmt(r.early_warning) : "No rush"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+export const StockPage = () => {
+  const stock = useStock();
+  const today = useToday();
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState("");
+  const status = params.get("status") ?? "";
+  const category = params.get("category") ?? "";
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
+  const categories = useMemo(() => [...new Set((stock.data ?? []).map((r) => r.category))], [stock.data]);
+
+  return (
+    <div className="page">
+      <PageHead title="Stock" lead="Every product, soonest empty first. Runs out assumes no new orders beyond those already on the way." />
+      <div className="filters">
+        <label className="search">
+          <span className="sr">Search products</span>
+          <input id="search" type="search" placeholder="Search products" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <label className="select">
+          <span className="sr">Status</span>
+          <select id="status" value={status} onChange={(e) => set("status", e.target.value)}>
+            {STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </label>
+        <label className="select">
+          <span className="sr">Category</span>
+          <select id="category" value={category} onChange={(e) => set("category", e.target.value)}>
+            <option value="">All categories</option>
+            {categories.map((c) => <option key={c} value={c}>{title(c)}</option>)}
+          </select>
+        </label>
+      </div>
+      <Loaded query={stock} what="stock">
+        {(rows) => {
+          const q = query.trim().toLowerCase();
+          const shown = rows.filter((r) => (!status || r.status === status) && (!category || r.category === category) && r.name.toLowerCase().includes(q));
+          return shown.length && today.data ? (
+            <>
+              <p className="count-line">{shown.length} of {rows.length} products</p>
+              <Table rows={shown} day={today.data.day} />
+            </>
+          ) : (
+            <p className="empty">{today.data ? "No products match." : "Loading…"}</p>
+          );
+        }}
+      </Loaded>
+    </div>
+  );
+};
