@@ -1,5 +1,5 @@
-export type Status = "critical" | "warning" | "ok";
-export type OrderStatus = "draft" | "approved" | "sent" | "rejected";
+export type Status = "critical" | "warning" | "ok" | "new";
+export type OrderStatus = "draft" | "approved" | "sent" | "received" | "rejected";
 
 export type Brief = { text: string; source: string };
 
@@ -161,3 +161,12 @@ export type AgentStatus = {
 export type ChatSummary = { id: string; title: string; created: string; updated: string };
 export type ChatMessage = { role: "owner" | "assistant"; text: string; at?: string; unchecked?: string[] };
 export type Chat = ChatSummary & { messages: ChatMessage[] };
+
+export type Payment = "cash" | "transfer" | "card";
+export type TillProduct = { product_id: string; name: string; category: string; unit: string; price: number; on_hand: number };
+export type Takings = { day: string; total: number; sales: number; items: number; by_payment: Record<Payment, number>; by_cashier: Record<string, number> };
+export type Till = { day: string; products: TillProduct[]; takings: Takings };
+export type ReceiptLine = { product_id: string; name: string; quantity: number; unit_price: number };
+export type Receipt = { id: string; at: string; day: string; cashier: string; payment: Payment; total: number; lines: ReceiptLine[] };
+export type DaySales = { takings: Takings; receipts: Receipt[] };
+export type ProductFields = { name: string; category: string; unit: string; case_size: number; supplier_id: string; cost_price: number; selling_price: number };

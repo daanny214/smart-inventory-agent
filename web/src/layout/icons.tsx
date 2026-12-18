@@ -10,6 +10,8 @@ const paths: Record<string, string> = {
   performance: "M3 16h14M5 13v-3M9 13V6M13 13V9",
   sun: "M10 13.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4",
   moon: "M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5z",
+  sell: "M3 4h14v4H3zM5 8v8h10V8M8 11h4",
+  sales: "M4 3h12v14H4zM7 7h6M7 10h6M7 13h3",
   search: "M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM13.5 13.5L17 17",
 };
 

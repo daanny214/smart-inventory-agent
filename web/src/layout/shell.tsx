@@ -8,6 +8,8 @@ import { ThemeToggle } from "./theme-toggle";
 
 const NAV = [
   { to: "/", label: "Today", icon: "today", end: true },
+  { to: "/sell", label: "Sell", icon: "sell" },
+  { to: "/sales", label: "Sales", icon: "sales" },
   { to: "/orders", label: "Orders", icon: "orders", count: true },
   { to: "/stock", label: "Stock", icon: "stock" },
   { to: "/suppliers", label: "Suppliers", icon: "suppliers" },
@@ -52,7 +54,7 @@ export const Shell = () => {
           <p className="nav-group">Agent</p>
           {AGENT.map(link)}
         </nav>
-        <p className="side-foot">Simulated shop: sample data.</p>
+        <p className="side-foot">Sales before the till opened are sample data.</p>
       </aside>
       <main className="main">
         <Outlet />

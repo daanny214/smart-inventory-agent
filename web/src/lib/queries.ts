@@ -5,6 +5,11 @@ import type {
   AgentStatus,
   Chat,
   ChatSummary,
+  DaySales,
+  Payment,
+  ProductFields,
+  Receipt,
+  Till,
   Order,
   PriceAlert,
   Product,
@@ -34,6 +39,8 @@ export const keys = {
   run: (id: string) => ["runs", id] as const,
   results: ["results"] as const,
   chats: ["chats"] as const,
+  till: ["till"] as const,
+  sales: (day?: string) => ["sales", day ?? "today"] as const,
   chat: (id: string) => ["chats", id] as const,
 };
 
@@ -60,7 +67,7 @@ export const useRun = (id: string) => useQuery({ queryKey: keys.run(id), queryFn
 export const useResults = () =>
   useQuery({ queryKey: keys.results, queryFn: get<Results>("/api/results"), staleTime: Infinity });
 
-export type OrderAction = "approve" | "reject" | "send";
+export type OrderAction = "approve" | "reject" | "send" | "receive";
 
 export const useOrderAction = () => {
   const client = useQueryClient();
@@ -72,8 +79,14 @@ export const useOrderAction = () => {
       client.invalidateQueries({ queryKey: keys.allOrders });
       client.invalidateQueries({ queryKey: keys.today });
       client.invalidateQueries({ queryKey: keys.suppliers });
+      if (order.status === "received" || order.status === "sent") refreshStock(client);
     },
   });
+};
+
+/** Stock changed (a sale, a delivery, a count): every screen showing it reads it again. */
+const refreshStock = (client: ReturnType<typeof useQueryClient>) => {
+  for (const key of [keys.till, keys.stock, ["products"], keys.today, ["sales"]]) client.invalidateQueries({ queryKey: key });
 };
 
 /** After the agent plans again, everything it decides may have changed. */
@@ -116,5 +129,41 @@ export const useDeleteChat = () => {
   return useMutation({
     mutationFn: (id: string) => request(`/api/chats/${enc(id)}`, { method: "DELETE" }),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.chats, exact: true }),
+  });
+};
+
+export const useTill = () => useQuery({ queryKey: keys.till, queryFn: get<Till>("/api/till") });
+export const useSales = (day?: string) =>
+  useQuery({ queryKey: keys.sales(day), queryFn: get<DaySales>(`/api/sales${day ? `?day=${enc(day)}` : ""}`) });
+
+export const useSell = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (sale: { lines: { product_id: string; quantity: number }[]; payment: Payment; cashier: string }) =>
+      post<Receipt>("/api/sales", sale),
+    onSuccess: () => refreshStock(client),
+  });
+};
+
+export const useSaveProduct = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, fields, onHand }: { id?: string; fields: ProductFields; onHand?: number }) =>
+      id
+        ? put<{ product_id: string }>(`/api/products/${enc(id)}`, fields)
+        : post<{ product_id: string }>("/api/products", { ...fields, on_hand: onHand ?? 0 }),
+    onSuccess: () => {
+      refreshStock(client);
+      client.invalidateQueries({ queryKey: keys.prices });
+      client.invalidateQueries({ queryKey: keys.suppliers });
+    },
+  });
+};
+
+export const useCountStock = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, onHand }: { id: string; onHand: number }) => put(`/api/products/${enc(id)}/stock`, { on_hand: onHand }),
+    onSuccess: () => refreshStock(client),
   });
 };

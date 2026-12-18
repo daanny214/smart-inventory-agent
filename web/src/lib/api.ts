@@ -3,7 +3,10 @@ export const request = async <T,>(path: string, init?: RequestInit): Promise<T> 
   const res = await fetch(path, init);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(typeof body.detail === "string" ? body.detail : res.statusText);
+    const detail = body.detail;
+    const first = Array.isArray(detail) ? detail[0] : null;
+    const message = typeof detail === "string" ? detail : first ? `${first.loc?.at(-1) ?? "value"}: ${first.msg}` : res.statusText;
+    throw new Error(message);
   }
   return res.json();
 };
