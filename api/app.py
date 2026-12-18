@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from data_center.generate import DEFAULT_OUT
 
-from .routes import agent, orders, results, stock, suppliers
+from .routes import agent, chat, orders, results, stock, suppliers
 from .shop import Shop
 
 DIST = Path(__file__).parent.parent / "web" / "dist"
@@ -26,7 +26,7 @@ JOB = "morning-plan"
 
 
 def create_app(
-    data: Path = DEFAULT_OUT, state: Path = Path("state"), schedule: bool = True
+    data: Path = DEFAULT_OUT, state: Path = Path("state"), schedule: bool = True, stream=None
 ) -> FastAPI:
     shop = Shop(data, state)
     scheduler = BackgroundScheduler()
@@ -74,6 +74,7 @@ def create_app(
         orders.router(shop),
         suppliers.router(shop),
         agent.router(shop, next_run),
+        chat.router(shop, stream),
         performance,
     ):
         app.include_router(r)

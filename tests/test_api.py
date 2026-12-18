@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,7 +13,14 @@ def client(tmp_path_factory):
     mp.chdir(folder)
     mp.delenv("GEMINI_API_KEY", raising=False)
     mp.setenv("SHOP_NAME", "Mama Tolu Stores")
-    with TestClient(create_app(state=folder / "state", schedule=False)) as client:
+
+    def fake_stream(turns, system):
+        assert "Facts about the shop" in system
+        yield "Coca-Cola runs out Sat 19 Dec. "
+        yield "Order 999 crates."
+
+    app = create_app(state=folder / "state", schedule=False, stream=fake_stream)
+    with TestClient(app) as client:
         yield client
     mp.undo()
 
@@ -85,6 +94,17 @@ def test_suppliers(client):
     assert client.get("/api/suppliers/S9").status_code == 404
 
 
-def test_ask_needs_a_key(client):
-    assert client.post("/api/ask", json={"question": "What runs out first?"}).status_code == 503
-    assert client.post("/api/ask", json={"question": " "}).status_code == 422
+def test_chat_streams_and_saves_the_reply(client):
+    chat = client.post("/api/chats").json()
+    reply = client.post(f"/api/chats/{chat['id']}/messages", json={"text": "What runs out?"})
+    assert reply.headers["content-type"].startswith("text/event-stream")
+    events = [json.loads(line[5:]) for line in reply.text.splitlines() if line.startswith("data:")]
+    assert "".join(e.get("delta", "") for e in events).startswith("Coca-Cola")
+    done = events[-1]
+    assert done["done"] and done["message"]["unchecked"] == ["999"]
+    saved = client.get(f"/api/chats/{chat['id']}").json()
+    assert [m["role"] for m in saved["messages"]] == ["owner", "assistant"]
+    assert saved["title"] == "What runs out?"
+    assert client.post(f"/api/chats/{chat['id']}/messages", json={"text": " "}).status_code == 422
+    assert client.delete(f"/api/chats/{chat['id']}").status_code == 200
+    assert client.get(f"/api/chats/{chat['id']}").status_code == 404

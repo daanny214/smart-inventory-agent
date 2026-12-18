@@ -4,13 +4,10 @@ from dataclasses import asdict
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from agent.ask import ask, facts
 from agent.settings import Settings
 from llm import gemini
 
 from ..shop import Shop
-from .orders import order_json
-from .stock import shop_name
 
 
 class SettingsBody(BaseModel):
@@ -18,16 +15,6 @@ class SettingsBody(BaseModel):
     extra_cover_days: int
     urgent_chance: float
     run_at: str
-
-
-class Message(BaseModel):
-    role: str
-    text: str
-
-
-class Question(BaseModel):
-    question: str
-    history: list[Message] = []
 
 
 def router(shop: Shop, next_run) -> APIRouter:
@@ -70,33 +57,5 @@ def router(shop: Shop, next_run) -> APIRouter:
             return shop.runs.get(run_id)
         except KeyError:
             raise HTTPException(404, f"No run {run_id}") from None
-
-    @r.post("/ask")
-    def ask_agent(body: Question) -> dict:
-        question = body.question.strip()
-        if not question:
-            raise HTTPException(422, "Ask a question.")
-        if not gemini.available():
-            raise HTTPException(503, "Asking needs a Gemini key. Add GEMINI_API_KEY to .env.")
-        snap = shop.snapshot
-        names = snap.suppliers["name"]
-        stock = [
-            {**row, "supplier": names[snap.products.loc[row["product_id"], "supplier_id"]]}
-            for row in snap.stock
-        ]
-        suppliers = snap.suppliers.reset_index().to_dict("records")
-        text = facts(
-            shop_name(),
-            snap.today,
-            stock,
-            [order_json(po) for po in shop.todays_orders()],
-            snap.prices,
-            suppliers,
-        )
-        history = [m.model_dump() for m in body.history]
-        try:
-            return ask(question, history, text, shop_name())
-        except gemini.GeminiError as error:
-            raise HTTPException(502, f"Gemini couldn't answer: {error}") from None
 
     return r

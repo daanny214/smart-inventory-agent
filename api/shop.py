@@ -1,14 +1,16 @@
 """The shop as the server sees it: data, today's snapshot, orders, settings and the run log."""
 
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
+from agent.ask import SALES_DAYS, facts
 from agent.brief import write_brief
+from agent.chats import ChatStore
 from agent.runs import RunLog
 from agent.settings import Settings, load_settings, save_settings
 from orders.drafts import draft_orders
-from orders.messages import write_message
+from orders.messages import shop_name, write_message
 from orders.store import OrderBook
 from sources import DataCenterSource
 
@@ -21,6 +23,7 @@ class Shop:
         self.source = DataCenterSource(data)
         self.book = OrderBook(state / "orders.json")
         self.runs = RunLog(state / "runs.jsonl")
+        self.chats = ChatStore(state / "chats.json")
         self.settings_path = state / "settings.json"
         self.settings = load_settings(self.settings_path)
         self.snapshot = Snapshot(self.source, self.settings)
@@ -79,3 +82,41 @@ class Shop:
         for listener in self.on_settings:
             listener(settings)
         return settings
+
+    def sales(self) -> list[dict]:
+        """Units, takings and margin per product over the last few weeks."""
+        today = self.snapshot.today
+        sold = self.source.sales(start=today - timedelta(days=SALES_DAYS - 1), end=today)
+        sold = sold.assign(takings=sold.units_sold * sold.unit_price)
+        totals = sold.groupby("product_id")[["units_sold", "takings"]].sum()
+        products = self.snapshot.products
+        return [
+            {
+                "name": products.loc[pid, "name"],
+                "category": products.loc[pid, "category"],
+                "units": int(row.units_sold),
+                "takings": float(row.takings),
+                "margin": 1 - products.loc[pid, "cost_price"] / products.loc[pid, "selling_price"],
+            }
+            for pid, row in totals.iterrows()
+        ]
+
+    def facts(self) -> str:
+        """Everything the assistant may say about the shop today."""
+        from api.routes.orders import order_json
+
+        snap = self.snapshot
+        names = snap.suppliers["name"]
+        stock = [
+            {**row, "supplier": names[snap.products.loc[row["product_id"], "supplier_id"]]}
+            for row in snap.stock
+        ]
+        return facts(
+            shop_name(),
+            snap.today,
+            stock,
+            [order_json(po) for po in self.todays_orders()],
+            snap.prices,
+            snap.suppliers.reset_index().to_dict("records"),
+            self.sales(),
+        )
