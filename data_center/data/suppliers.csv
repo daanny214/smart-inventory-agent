@@ -1,0 +1,5 @@
+supplier_id,name,area,lead_time_days,min_order_naira
+S1,Adaeze & Sons Wholesale,Idumota,2,50000
+S2,Bola Foodstuff Depot,Mile 12,3,80000
+S3,Ikeja Drinks Distributor,Ikeja,1,40000
+S4,Ola Household Supplies,Trade Fair,4,60000

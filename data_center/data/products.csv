@@ -1,0 +1,43 @@
+product_id,name,category,unit,case_size,supplier_id,cost_price,selling_price
+N01,Indomie Chicken 70g,noodles,pack,40,S1,374.88,450
+N02,Indomie Onion Chicken 70g,noodles,pack,40,S1,392.77,480
+N03,Indomie Super Pack 120g,noodles,pack,40,S1,621.41,750
+N04,Golden Penny Noodles 70g,noodles,pack,40,S1,309.55,380
+S01,Golden Penny Semovita 1kg,staples,bag,10,S2,2385.95,2750
+S02,Honeywell Wheat Meal 1kg,staples,bag,10,S2,2482.52,2850
+S03,Mama Gold Rice 5kg,staples,bag,4,S2,12696.96,14200
+S04,Dangote Spaghetti 500g,staples,pack,20,S2,1342.03,1600
+S05,Golden Penny Spaghetti 500g,staples,pack,20,S2,1410.74,1700
+S06,Ijebu Garri 1kg,staples,bag,10,S2,1684.07,2050
+S07,Honey Beans 1kg,staples,bag,10,S2,3000.96,3550
+B01,Milo Refill 400g,beverages,pack,12,S1,4346.54,5000
+B02,Peak Milk Powder Refill 400g,beverages,pack,12,S1,4870.01,5600
+B03,Peak Evaporated Milk 160g,beverages,tin,48,S1,908.62,1100
+B04,Dano Milk Refill 400g,beverages,pack,12,S1,4660.47,5400
+B05,Bournvita Refill 500g,beverages,pack,12,S1,4984.71,5800
+B06,Lipton Yellow Label 50 bags,beverages,box,12,S1,1997.12,2400
+B07,Nescafe Classic 50g,beverages,jar,12,S1,2819.35,3400
+C01,Kings Veg Oil 1L,cooking,bottle,12,S2,3746.88,4300
+C02,Power Oil 1L,cooking,bottle,12,S2,4143.24,4800
+C03,Gino Tomato Paste 70g,cooking,sachet,50,S2,214.97,270
+C04,Knorr Chicken Cubes (8),cooking,strip,50,S2,532.33,700
+C05,Dangote Sugar 500g,cooking,pack,20,S2,1294.85,1550
+C06,Dangote Refined Salt 500g,cooking,pack,20,S2,391.3,550
+D01,Coca-Cola 50cl,drinks,bottle,12,S3,494.93,650
+D02,Fanta Orange 50cl,drinks,bottle,12,S3,537.62,700
+D03,Malta Guinness 33cl,drinks,can,24,S3,911.93,1150
+D04,Eva Water 75cl,drinks,bottle,12,S3,378.96,550
+D05,Hollandia Yoghurt 1L,drinks,pack,12,S3,3318.56,3950
+D06,Chi Exotic 1L,drinks,pack,12,S3,2687.72,3250
+K01,Gala Sausage Roll,snacks,piece,24,S1,324.39,430
+K02,Cabin Biscuit,snacks,pack,24,S1,445.85,600
+K03,Plantain Chips 100g,snacks,pack,24,S1,518.83,700
+K04,Dates 500g,snacks,pack,12,S1,3345.65,4200
+T01,Closeup Toothpaste 140g,toiletries,tube,24,S4,1896.04,2300
+T02,Dettol Soap 105g,toiletries,bar,48,S4,1072.13,1300
+H01,Hypo Bleach 1L,household,bottle,12,S4,1517.79,1850
+H02,Ariel Detergent 900g,household,pack,12,S4,4403.9,5100
+H03,Morning Fresh 400ml,household,bottle,12,S4,1941.42,2350
+Y01,Molfix Diapers Size 4 (40),baby,pack,4,S4,12630.34,14200
+P01,Exercise Book 40 Leaves,stationery,book,50,S1,244.04,350
+P02,Bic Biro Blue,stationery,pen,50,S1,180.76,280
