@@ -8,6 +8,9 @@ const paths: Record<string, string> = {
   agent: "M10 3v2M5 7h10v8H5zM8 10v1M12 10v1M3 10v3M17 10v3M8 13h4",
   ask: "M4 4h12v9H9l-4 3v-3H4z",
   performance: "M3 16h14M5 13v-3M9 13V6M13 13V9",
+  sun: "M10 13.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4",
+  moon: "M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5z",
+  search: "M9 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM13.5 13.5L17 17",
 };
 
 export const Icon = ({ name }: { name: keyof typeof paths | string }) => (
