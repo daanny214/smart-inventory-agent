@@ -1,0 +1,70 @@
+"""Call Gemini over its REST API. No SDK: one HTTPS request, standard library only.
+
+The key comes from GEMINI_API_KEY, in the environment or a .env file (git-ignored). It is never
+printed or logged. Without a key, `available()` is False and callers fall back to templates.
+"""
+
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+DEFAULT_MODEL = "gemini-2.5-flash"
+URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+
+class GeminiError(Exception):
+    pass
+
+
+def load_env(path: Path = Path(".env")) -> None:
+    """Read KEY=VALUE lines from a .env file. Variables already set win."""
+    if not path.exists():
+        return
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
+def available() -> bool:
+    load_env()
+    return bool(os.environ.get("GEMINI_API_KEY"))
+
+
+def generate(prompt: str, system: str | None = None, timeout: float = 30) -> str:
+    """The model's reply to `prompt`. Raises GeminiError on any failure."""
+    load_env()
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        raise GeminiError("GEMINI_API_KEY is not set")
+    model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    body: dict = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.4},
+    }
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    request = urllib.request.Request(
+        URL.format(model=model),
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            data = json.load(response)
+    except urllib.error.HTTPError as error:
+        raise GeminiError(f"Gemini returned HTTP {error.code}") from None
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise GeminiError(f"Couldn't reach Gemini: {error}") from None
+    try:
+        parts = data["candidates"][0]["content"]["parts"]
+    except (KeyError, IndexError):
+        raise GeminiError("Gemini returned no text") from None
+    text = "".join(part.get("text", "") for part in parts).strip()
+    if not text:
+        raise GeminiError("Gemini returned no text")
+    return text
