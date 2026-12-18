@@ -95,6 +95,46 @@ The model closes about 60% of the gap between the rule of thumb and the best any
 do. The biggest gains are on stationery (school resumption), drinks and noodles. Slow sellers
 such as diapers stay hard: selling one a day, chance dominates.
 
+## The agent
+
+Every morning the agent:
+
+1. **Learns how late each supplier really is** from past deliveries. Ola Household promises 4
+   days but needs up to 7 to be safe.
+2. **Decides, per product,** whether stock plus orders on the way will cover customers until a
+   new order could arrive, with a 95% chance. If not, it orders enough for another week, in
+   whole cases.
+3. **Groups orders by supplier** and respects each supplier's minimum order: it tops up with
+   products due in the next few days, waits a day if nothing is urgent, or orders anyway if
+   something is.
+4. **Flags prices** more than 8% away from competitors.
+5. **Explains each line**, e.g. *"expect about 120 sold before a new order arrives, 1.6× busier
+   than usual; 95 on hand or on the way"*.
+
+```bash
+python -m agent                     # today's plan, saved to plans/<day>.json
+python -m agent --every-day 07:00   # plan every morning
+python -m agent.replay              # owner vs agent over the last 120 days
+```
+
+Nothing is sent to suppliers: the plan is for the owner to approve.
+
+### Owner vs agent
+
+The last 120 days (school resumption and the December rush) replayed twice, with the same
+customers and the same supplier delays:
+
+| | Owner's rule of thumb | Agent |
+|---|---|---|
+| Product-days sold out | 5.6% | **0.5%** |
+| Sales lost to empty shelves | 3.6% (₦2.89M) | **0.5% (₦0.20M)** |
+| Average stock held | ₦2.49M | ₦3.92M |
+| Supplier trips | 277 | **268** |
+
+The agent holds more stock, most of it ahead of the December rush. That costs far less than
+the ~₦500k of profit it saves (₦2.7M of sales at a ~20% margin). A leaner setting (90% service,
+4 days' extra cover) holds ₦3.04M with 0.8% sold out, but needs 330 supplier trips.
+
 ## Stack
 
 Python · pandas · statsmodels · APScheduler · Supabase (Postgres) · Gemini · FastAPI
@@ -105,7 +145,7 @@ Python · pandas · statsmodels · APScheduler · Supabase (Postgres) · Gemini 
 data_center/   generator + generated shop data
 sources/       one data interface: data center now, real shops later
 forecasting/   daily sales and stockout-date predictions per product
-agent/         daily loop: check → decide → draft order
+agent/         supplier learning, reorder policy, batching, daily plan, replay
 orders/        purchase-order drafts and supplier messages
 api/           FastAPI for the dashboard
 tests/
@@ -115,7 +155,7 @@ tests/
 
 1. ~~Data center: realistic fake shop data~~ ✓
 2. ~~Forecasting, with measured accuracy~~ ✓
-3. Agent loop
+3. ~~Agent loop~~ ✓
 4. Purchase orders, approved by the owner
 5. Dashboard
 6. A real shop
