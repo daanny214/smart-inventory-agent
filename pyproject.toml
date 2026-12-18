@@ -8,13 +8,13 @@ version = "0.1.0"
 description = "AI agent that forecasts stockouts for small Nigerian shops and drafts purchase orders"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["numpy>=2.0", "pandas>=2.2"]
+dependencies = ["numpy>=2.0", "pandas>=2.2", "scipy>=1.13", "statsmodels>=0.14"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]
-include = ["data_center*", "sources*"]
+include = ["data_center*", "sources*", "forecasting*"]
 
 [tool.ruff]
 line-length = 100
