@@ -1,8 +1,10 @@
+import contextlib
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from orders.drafts import PurchaseOrder
-from orders.store import APPROVED, REJECTED, SENT
+from orders.store import APPROVED, RECEIVED, REJECTED, SENT
 
 from ..shop import Shop
 
@@ -69,6 +71,24 @@ def router(shop: Shop) -> APIRouter:
 
     @r.post("/{number}/send")
     def send(number: str) -> dict:
-        return move(number, SENT)
+        sent = move(number, SENT)
+        lines = [
+            {"product_id": x["product_id"], "units": x["units"], "unit_cost": x["unit_cost"]}
+            for x in sent["lines"]
+        ]
+        shop.source.order_sent(
+            number, shop.source.today(), sent["expected_date"], sent["supplier_id"], lines
+        )
+        shop.changed("stock")
+        return sent
+
+    @r.post("/{number}/receive")
+    def receive(number: str) -> dict:
+        """The goods came: they go on the shelf."""
+        received = move(number, RECEIVED)
+        with contextlib.suppress(KeyError):  # sent before the till: nothing on the way
+            shop.source.receive(number)
+        shop.changed("stock")
+        return received
 
     return r

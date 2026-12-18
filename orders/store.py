@@ -1,7 +1,7 @@
 """Keep purchase orders and their approval status in a JSON file.
 
-draft → approved → sent, or draft → rejected. Only the owner moves an order on; every step is
-recorded with its time.
+draft → approved → sent → received, or draft → rejected. Only the owner moves an order
+on; every step is recorded with its time.
 """
 
 import json
@@ -14,8 +14,15 @@ from .drafts import DRAFT, OrderLine, PurchaseOrder
 APPROVED = "approved"
 REJECTED = "rejected"
 SENT = "sent"
+RECEIVED = "received"
 
-NEXT = {DRAFT: {APPROVED, REJECTED}, APPROVED: {SENT, REJECTED}, REJECTED: set(), SENT: set()}
+NEXT = {
+    DRAFT: {APPROVED, REJECTED},
+    APPROVED: {SENT, REJECTED},
+    REJECTED: set(),
+    SENT: {RECEIVED},
+    RECEIVED: set(),
+}
 DEFAULT_PATH = Path("state/orders.json")
 
 
