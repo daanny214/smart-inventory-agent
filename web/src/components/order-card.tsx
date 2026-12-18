@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { fmt, naira, plural, title } from "../lib/format";
@@ -24,12 +24,24 @@ const STEPS: { status: OrderStatus; label: string }[] = [
   { status: "rejected", label: "Rejected" },
 ];
 
+const SETTLE_MS = 1200;
+
 export const OrderCard = ({ order: o }: { order: Order }) => {
   const action = useOrderAction();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [copied, setCopied] = useState(false);
-  const busy = action.isPending;
+  const [receiving, setReceiving] = useState(false);
+  // Each step's button appears where the last one was: pause briefly so a double click can't
+  // push an order through two steps.
+  const [settling, setSettling] = useState(false);
+  useEffect(() => {
+    setSettling(true);
+    setReceiving(false);
+    const t = setTimeout(() => setSettling(false), SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [o.status]);
+  const busy = action.isPending || settling;
   const act = (act: "approve" | "reject" | "send" | "receive", why?: string) => action.mutate({ number: o.number, act, reason: why });
 
   const copy = async () => {
@@ -99,11 +111,23 @@ export const OrderCard = ({ order: o }: { order: Order }) => {
             <button className="button ghost" onClick={copy}>{copied ? "Copied" : "Copy message"}</button>
           </>
         )}
-        {o.status === "sent" && (
+        {o.status === "sent" && !receiving && (
           <>
-            <button className="button pink" disabled={busy} onClick={() => act("receive")}>Goods received</button>
+            <button className="button ghost" disabled={busy} onClick={() => setReceiving(true)}>Goods arrived…</button>
             <button className="button ghost" onClick={copy}>{copied ? "Copied" : "Copy message"}</button>
           </>
+        )}
+        {o.status === "sent" && receiving && (
+          <div className="confirm-box" role="group" aria-label="Confirm delivery">
+            <p><b>Did all of this arrive?</b> It goes on the shelf and the stock goes up.</p>
+            <ul className="receipt-lines">
+              {o.lines.map((l) => <li key={l.product_id}><span>{l.name}</span><b>{l.cases} cases ({l.units})</b></li>)}
+            </ul>
+            <div className="actions">
+              <button className="button pink" disabled={busy} onClick={() => act("receive")}>Yes, put it on the shelf</button>
+              <button className="button ghost" onClick={() => setReceiving(false)}>Not yet</button>
+            </div>
+          </div>
         )}
       </div>
       <ol className="timeline" aria-label="History">

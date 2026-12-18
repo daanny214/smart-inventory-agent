@@ -410,6 +410,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 .receipt-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .receipt-lines li { display: flex; justify-content: space-between; gap: 12px; }
 .sold .receipt-lines { padding: 10px 0; border-block: 1px dashed var(--line); }
+.confirm-box { flex: 1 1 100%; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--accent); border-radius: var(--r); background: var(--accent-soft); }
+.confirm-box p { margin: 0; }
 tr.clickable { cursor: pointer; }
 tr.clickable:hover td { background: var(--hover); }
 .detail-row td { background: var(--subtle); }
