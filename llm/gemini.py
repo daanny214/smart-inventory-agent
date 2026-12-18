@@ -68,3 +68,50 @@ def generate(prompt: str, system: str | None = None, timeout: float = 30) -> str
     if not text:
         raise GeminiError("Gemini returned no text")
     return text
+
+
+STREAM_URL = (
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse"
+)
+
+
+def stream(turns: list[dict], system: str | None = None, timeout: float = 60):
+    """Yield the reply in pieces as Gemini writes it.
+
+    `turns` is the conversation so far: [{"role": "user" | "model", "text": ...}], ending with
+    the user's message. Raises GeminiError on any failure.
+    """
+    load_env()
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        raise GeminiError("GEMINI_API_KEY is not set")
+    model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    body: dict = {
+        "contents": [{"role": t["role"], "parts": [{"text": t["text"]}]} for t in turns],
+        "generationConfig": {"temperature": 0.6},
+    }
+    if system:
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    request = urllib.request.Request(
+        STREAM_URL.format(model=model),
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+    )
+    try:
+        response = urllib.request.urlopen(request, timeout=timeout)
+    except urllib.error.HTTPError as error:
+        raise GeminiError(f"Gemini returned HTTP {error.code}") from None
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise GeminiError(f"Couldn't reach Gemini: {error}") from None
+    with response:
+        for raw in response:
+            line = raw.decode("utf-8").strip()
+            if not line.startswith("data:"):
+                continue
+            try:
+                parts = json.loads(line[5:])["candidates"][0]["content"]["parts"]
+            except (KeyError, IndexError, json.JSONDecodeError):
+                continue
+            text = "".join(part.get("text", "") for part in parts)
+            if text:
+                yield text

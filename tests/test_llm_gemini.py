@@ -64,3 +64,27 @@ def test_no_key_means_not_available(monkeypatch, tmp_path):
     assert not gemini.available()
     with pytest.raises(gemini.GeminiError):
         gemini.generate("hi")
+
+
+def test_stream_yields_pieces_and_sends_the_whole_conversation(keyed, monkeypatch):
+    seen = {}
+    events = [
+        {"candidates": [{"content": {"parts": [{"text": "Hello "}]}}]},
+        {"candidates": [{"content": {"parts": [{"text": "there"}]}}]},
+    ]
+    payload = "".join(f"data: {json.dumps(e)}\n\n" for e in events).encode()
+
+    def fake_urlopen(request, timeout):
+        seen["url"] = request.full_url
+        seen["body"] = json.loads(request.data)
+        return _Response(payload)
+
+    monkeypatch.setattr(gemini.urllib.request, "urlopen", fake_urlopen)
+    turns = [
+        {"role": "user", "text": "hi"},
+        {"role": "model", "text": "yes?"},
+        {"role": "user", "text": "ok"},
+    ]
+    assert "".join(gemini.stream(turns, system="be brief")) == "Hello there"
+    assert "alt=sse" in seen["url"] and "test-key" not in seen["url"]
+    assert [c["role"] for c in seen["body"]["contents"]] == ["user", "model", "user"]
