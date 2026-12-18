@@ -69,6 +69,9 @@ def reorder(
     usual: float,
     safe_days: int,
     lookahead_days: int = 0,
+    service_level: float = SERVICE_LEVEL,
+    extra_cover_days: int = EXTRA_COVER_DAYS,
+    urgent_chance: float = URGENT_CHANCE,
 ) -> Reorder | None:
     """An order to place today, or None if stock and orders on the way are enough.
 
@@ -80,10 +83,10 @@ def reorder(
     arriving = sum(q for d, q in arrivals.items() if d <= until)
     expected = demand_over(forecast, protect)
     position = on_hand + arriving
-    if position >= poisson.ppf(SERVICE_LEVEL, expected):
+    if position >= poisson.ppf(service_level, expected):
         return None
 
-    target = poisson.ppf(SERVICE_LEVEL, demand_over(forecast, protect + EXTRA_COVER_DAYS))
+    target = poisson.ppf(service_level, demand_over(forecast, protect + extra_cover_days))
     shortfall = target - (on_hand + sum(arrivals.values()))
     if shortfall <= 0:
         return None
@@ -91,7 +94,7 @@ def reorder(
 
     before_arrival = demand_over(forecast, safe_days)
     arriving_soon = sum(q for d, q in arrivals.items() if d <= today + timedelta(days=safe_days))
-    urgent = poisson.sf(on_hand + arriving_soon - 1, before_arrival) >= URGENT_CHANCE
+    urgent = poisson.sf(on_hand + arriving_soon - 1, before_arrival) >= urgent_chance
     coming = demand_over(forecast, min(protect, len(forecast) or 1)) / max(protect, 1)
     return Reorder(
         product_id=product_id,

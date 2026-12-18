@@ -13,6 +13,7 @@ from sources import DataSource
 from .batching import SupplierOrder, batch_by_supplier
 from .policy import Reorder, reorder
 from .prices import price_alerts
+from .settings import Settings
 from .suppliers import supplier_performance
 
 TOP_UP_DAYS = 3
@@ -59,7 +60,8 @@ class DailyPlan:
         }
 
 
-def make_plan(source: DataSource) -> DailyPlan:
+def make_plan(source: DataSource, settings: Settings | None = None) -> DailyPlan:
+    settings = settings or Settings()
     today = source.today()
     products = source.products().set_index("product_id")
     suppliers = source.suppliers().set_index("supplier_id")
@@ -83,6 +85,9 @@ def make_plan(source: DataSource) -> DailyPlan:
             forecast=forecasts[forecasts.product_id == product_id].set_index("date").forecast,
             usual=float(MovingAverage().fit(histories[product_id]).predict([today])[0]),
             safe_days=int(performance.loc[row.supplier_id, "safe_days"]),
+            service_level=settings.service_level,
+            extra_cover_days=settings.extra_cover_days,
+            urgent_chance=settings.urgent_chance,
         )
         if order := reorder(**args):
             needed.append(order)
