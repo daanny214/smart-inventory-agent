@@ -2,7 +2,6 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-import { title } from "../lib/format";
 import type { OrderStatus, Status } from "../lib/types";
 
 export const PageHead = ({ title, lead, back, actions }: { title: ReactNode; lead?: ReactNode; back?: { to: string; label: string }; actions?: ReactNode }) => (
@@ -43,25 +42,19 @@ export const OrderPill = ({ status }: { status: OrderStatus }) => <span classNam
 const STOCK_LABEL: Record<Status, string> = { critical: "Within 3 days", warning: "This week", ok: "Fine" };
 export const StockPill = ({ status }: { status: Status }) => <span className={`state stock-${status}`}>{STOCK_LABEL[status]}</span>;
 
-export const Figures = ({ items }: { items: { label: string; value: ReactNode; hot?: boolean; to?: string }[] }) => (
-  <dl className="figures">
-    {items.map((f) => (
-      <div key={f.label}>
-        <dt>{f.to ? <Link to={f.to}>{f.label}</Link> : f.label}</dt>
-        <dd className={f.hot ? "hot" : ""}>{f.value}</dd>
-      </div>
-    ))}
-  </dl>
-);
 
-export const Section = ({ title: heading, more, children }: { title: string; more?: { to: string; label: string }; children: ReactNode }) => (
-  <section className="section">
-    <div className="section-head">
-      <h2>{heading}</h2>
-      {more && <Link to={more.to}>{more.label} →</Link>}
-    </div>
-    {children}
+
+
+/** A white bordered box with a small header, the building block of every admin screen. */
+export const Card = ({ title: heading, more, actions, children, flush }: { title?: string; more?: { to: string; label: string }; actions?: ReactNode; children: ReactNode; flush?: boolean }) => (
+  <section className="card-box">
+    {(heading || more || actions) && (
+      <header className="card-head">
+        {heading && <h2>{heading}</h2>}
+        {more && <Link to={more.to}>{more.label}</Link>}
+        {actions}
+      </header>
+    )}
+    <div className={flush ? "card-body flush" : "card-body"}>{children}</div>
   </section>
 );
-
-export const Category = ({ name }: { name: string }) => <>{title(name)}</>;
