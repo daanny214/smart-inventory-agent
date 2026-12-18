@@ -54,7 +54,11 @@ export const StockPage = () => {
 
   return (
     <div className="page">
-      <PageHead title="Stock" lead="Every product, soonest empty first. Runs out assumes no new orders beyond those already on the way." />
+      <PageHead
+        title="Stock"
+        lead="Every product, soonest empty first. Runs out assumes no new orders beyond those already on the way."
+        actions={<Link className="button pink" to="/stock/new">Add product</Link>}
+      />
       <div className="filters">
         <label className="search">
           <span className="sr">Search products</span>
