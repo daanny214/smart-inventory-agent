@@ -8,6 +8,7 @@ const TABS = [
   { status: "draft", label: "To approve" },
   { status: "approved", label: "To send" },
   { status: "sent", label: "Sent" },
+  { status: "received", label: "Received" },
   { status: "rejected", label: "Rejected" },
   { status: "", label: "All" },
 ];

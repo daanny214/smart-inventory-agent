@@ -20,6 +20,7 @@ const STEPS: { status: OrderStatus; label: string }[] = [
   { status: "draft", label: "Drafted by the agent" },
   { status: "approved", label: "Approved" },
   { status: "sent", label: "Sent to supplier" },
+  { status: "received", label: "Goods received" },
   { status: "rejected", label: "Rejected" },
 ];
 
@@ -29,7 +30,7 @@ export const OrderCard = ({ order: o }: { order: Order }) => {
   const [reason, setReason] = useState("");
   const [copied, setCopied] = useState(false);
   const busy = action.isPending;
-  const act = (act: "approve" | "reject" | "send", why?: string) => action.mutate({ number: o.number, act, reason: why });
+  const act = (act: "approve" | "reject" | "send" | "receive", why?: string) => action.mutate({ number: o.number, act, reason: why });
 
   const copy = async () => {
     await navigator.clipboard?.writeText(o.message);
@@ -98,7 +99,12 @@ export const OrderCard = ({ order: o }: { order: Order }) => {
             <button className="button ghost" onClick={copy}>{copied ? "Copied" : "Copy message"}</button>
           </>
         )}
-        {o.status === "sent" && <button className="button ghost" onClick={copy}>{copied ? "Copied" : "Copy message"}</button>}
+        {o.status === "sent" && (
+          <>
+            <button className="button pink" disabled={busy} onClick={() => act("receive")}>Goods received</button>
+            <button className="button ghost" onClick={copy}>{copied ? "Copied" : "Copy message"}</button>
+          </>
+        )}
       </div>
       <ol className="timeline" aria-label="History">
         {STEPS.filter((s) => o.history.some((h) => h.status === s.status)).map((s) => (
