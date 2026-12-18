@@ -12,6 +12,7 @@ from pathlib import Path
 from data_center.generate import DEFAULT_OUT
 from sources import DataCenterSource
 
+from .brief import write_brief
 from .plan import make_plan, render
 
 PLANS = Path("plans")
@@ -22,6 +23,8 @@ def run_once(data: Path, plans: Path = PLANS) -> None:
     plans.mkdir(exist_ok=True)
     path = plans / f"{plan.day}.json"
     path.write_text(json.dumps(plan.to_dict(), indent=2, default=str))
+    brief, source = write_brief(plan)
+    print(f"{brief}\n({source})\n")
     print(render(plan))
     print(f"\nSaved to {path}")
 
