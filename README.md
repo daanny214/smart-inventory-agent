@@ -1,7 +1,8 @@
 # Smart Inventory Agent
 
 An agent for small Nigerian shops. Every morning it forecasts what will run out, decides what to
-order from which supplier and why, and leaves the plan for the owner to approve.
+order from which supplier and why, and drafts purchase orders and supplier messages for the
+owner to approve.
 
 ## Results
 
@@ -31,6 +32,10 @@ Forecast error over thirteen two-week forecasts (WAPE, lower is better): moving 
 - **Agent:** learns each supplier's real delivery time, orders when stock plus orders on the way
   won't cover customers until a new order arrives (95% chance), groups orders to meet supplier
   minimums, flags prices out of line with competitors, and explains every line.
+- **Orders:** one draft purchase order per supplier. The owner approves or rejects it, then
+  sends the WhatsApp message. Nothing goes out on its own.
+- **Gemini** writes the supplier messages and the owner's morning note. Every number in its text
+  is checked against the order; if it adds or changes one, a plain template is used instead.
 
 ## Run it
 
@@ -39,12 +44,16 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 
-python -m agent                  # today's plan
+python -m agent                  # morning note and today's plan
+python -m orders draft           # draft orders; then: list, show, approve, reject, send
 python -m agent.replay           # owner vs agent
 python -m forecasting            # what runs out in the next 14 days
 python -m forecasting.backtest   # forecast accuracy
 python -m data_center.generate   # rebuild the shop data
 ```
+
+For Gemini, copy `.env.example` to `.env` and add a free key from
+[Google AI Studio](https://aistudio.google.com). Without one, templates are used.
 
 ## Layout
 
@@ -52,14 +61,15 @@ python -m data_center.generate   # rebuild the shop data
 data_center/   simulated shop and its data
 sources/       the data interface
 forecasting/   forecasts, stockout outlook, backtest
-agent/         reorder decisions, daily plan, replay
+agent/         reorder decisions, daily plan, morning note, replay
+orders/        purchase orders, approval, supplier messages
+llm/           Gemini client and number checks
 tests/
 ```
 
 ## Next
 
-- Purchase orders and supplier messages, approved by the owner (with Gemini)
 - Dashboard
 - A real shop
 
-Python · pandas · statsmodels · APScheduler
+Python · pandas · statsmodels · APScheduler · Gemini
