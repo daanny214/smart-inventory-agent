@@ -1,37 +1,73 @@
 import { Link } from "react-router";
 
-import { OrderCard } from "../components/order-card";
 import { Legend, SalesChart } from "../components/sales-chart";
 import { StockBar } from "../components/stock-bar";
-import { Figures, Loaded, Section } from "../components/ui";
-import { naira, plural, short } from "../lib/format";
-import { useOrders, usePrices, useProduct, useStock, useToday } from "../lib/queries";
-import type { StockRow, Today as TodayData } from "../lib/types";
+import { Card, Loaded, PageHead } from "../components/ui";
+import { fmt, naira, plural, short } from "../lib/format";
+import { useOrderAction, useOrders, usePrices, useProduct, useRunAgent, useStock, useToday } from "../lib/queries";
+import type { Order, StockRow, Today } from "../lib/types";
 
-const headline = (t: TodayData) =>
-  t.orders_to_approve
-    ? `${plural(t.orders_to_approve, "order")} to approve, ${short(t.pending_total)} in all`
-    : t.orders_to_send
-      ? `${plural(t.orders_to_send, "order")} approved and waiting to be sent`
-      : "Nothing needs you right now";
-
-/** The busiest product that is about to run out: the header's story. */
+/** The busiest product that is about to run out. */
 const pickHero = (stock: StockRow[]) =>
   [...stock].filter((r) => r.status === "critical").sort((a, b) => b.daily_forecast - a.daily_forecast)[0] ?? stock[0];
 
-const Hero = ({ id }: { id: string }) => {
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+const Kpis = ({ t }: { t: Today }) => {
+  const items = [
+    { label: "To approve", value: short(t.pending_total), note: plural(t.orders_to_approve, "order"), to: "/orders" },
+    { label: "Urgent items", value: t.urgent_items, note: "in today's orders", to: "/orders", hot: t.urgent_items > 0 },
+    { label: "Empty within 3 days", value: t.running_out_soon, note: `${t.running_out_this_week} this week`, to: "/stock?status=critical", hot: t.running_out_soon > 0 },
+    { label: "Prices to look at", value: t.price_alerts, note: "more than 8% off", to: "/prices" },
+  ];
+  return (
+    <div className="kpis">
+      {items.map((k) => (
+        <Link className="kpi" key={k.label} to={k.to}>
+          <span className="kpi-label">{k.label}</span>
+          <span className={k.hot ? "kpi-value hot" : "kpi-value"}>{k.value}</span>
+          <span className="kpi-note">{k.note}</span>
+        </Link>
+      ))}
+    </div>
+  );
+};
+
+const ApproveRow = ({ o }: { o: Order }) => {
+  const action = useOrderAction();
+  const urgent = o.lines.filter((l) => l.urgent).length;
+  return (
+    <tr>
+      <td>
+        <Link to={`/orders/${o.number}`}>{o.supplier}</Link>
+        <span className="sub-cell">{plural(o.lines.length, "product")} · by {fmt(o.expected_date)}</span>
+      </td>
+      <td>{urgent > 0 ? <span className="tag urgent">{urgent} urgent</span> : <span className="muted-cell">–</span>}</td>
+      <td className="num">{naira(o.total)}</td>
+      <td className="num">
+        <div className="row-actions">
+          <Link className="button ghost sm" to={`/orders/${o.number}`}>Review</Link>
+          <button className="button sm" disabled={action.isPending} onClick={() => action.mutate({ number: o.number, act: "approve" })}>
+            Approve
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+};
+
+const HeroChart = ({ id }: { id: string }) => {
   const product = useProduct(id);
-  if (!product.data) return <div className="hero-chart placeholder" />;
+  if (!product.data) return <p className="empty">Loading…</p>;
   const p = product.data;
   return (
-    <figure className="hero-chart">
-      <figcaption>
-        <Link to={`/stock/${p.product_id}`}><b>{p.name}</b></Link>: about {Math.round(p.daily_forecast)} a day over the next
-        two weeks, {p.on_hand} on the shelf.
-      </figcaption>
-      <SalesChart product={p} className="hero-plot" />
+    <>
+      <p className="chart-note">
+        <Link to={`/stock/${p.product_id}`}>{p.name}</Link>: about {Math.round(p.daily_forecast)} a day, {p.on_hand} on the shelf.
+      </p>
+      <SalesChart product={p} className="detail-plot" />
       <Legend />
-    </figure>
+    </>
   );
 };
 
@@ -40,61 +76,61 @@ export const TodayPage = () => {
   const stock = useStock();
   const drafts = useOrders("draft");
   const prices = usePrices();
+  const run = useRunAgent();
   const hero = stock.data && pickHero(stock.data);
 
   return (
-    <>
-      <div className="top">
-        <div className="hero">
-          {hero ? <Hero id={hero.product_id} /> : <div className="hero-chart placeholder" />}
-          <div className="finding">
-            <Loaded query={today} what="today's plan">
+    <div className="page">
+      <PageHead
+        title="Today"
+        lead={today.data && `Planned at ${time(today.data.last_run.ran_at)} (${today.data.last_run.trigger}).`}
+        actions={
+          <button className="button ghost" disabled={run.isPending} onClick={() => run.mutate()}>
+            {run.isPending ? "Planning…" : "Plan again"}
+          </button>
+        }
+      />
+      <Loaded query={today} what="today's plan">{(t) => <Kpis t={t} />}</Loaded>
+
+      <div className="dash">
+        <div className="dash-main">
+          <Card title="Orders to approve" more={{ to: "/orders", label: "View all" }} flush>
+            <Loaded query={drafts} what="orders">
+              {(orders) =>
+                orders.length ? (
+                  <div className="table-wrap">
+                    <table className="table stack">
+                      <thead><tr><th>Supplier</th><th>Urgent</th><th className="num">Total</th><th className="num"><span className="sr">Actions</span></th></tr></thead>
+                      <tbody>{orders.map((o) => <ApproveRow key={o.number} o={o} />)}</tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="empty pad">All orders are dealt with. The agent plans again tomorrow morning.</p>
+                )
+              }
+            </Loaded>
+          </Card>
+          <Card title="Next to run out" more={hero ? { to: `/stock/${hero.product_id}`, label: "Open product" } : undefined}>
+            {hero ? <HeroChart id={hero.product_id} /> : <p className="empty">Loading…</p>}
+          </Card>
+        </div>
+
+        <div className="dash-side">
+          <Card title="Morning note">
+            <Loaded query={today} what="the note">
               {(t) => (
                 <>
-                  <h1>{headline(t)}</h1>
-                  <p className="brief">{t.brief.text}</p>
-                  <p className="source">
-                    {t.brief.source === "gemini"
-                      ? "Written by Gemini from the agent's plan. Every number was checked against it."
-                      : "Standard summary. Add a Gemini key for a written note."}{" "}
-                    Planned at {new Date(t.last_run.ran_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ({t.last_run.trigger}).
-                  </p>
+                  <p className="note-text">{t.brief.text}</p>
+                  <p className="fine">{t.brief.source === "gemini" ? "Written by Gemini. Numbers checked against the plan." : "Standard summary. Add a Gemini key for a written note."}</p>
                 </>
               )}
             </Loaded>
-          </div>
-        </div>
-        {today.data && (
-          <Figures
-            items={[
-              { label: "Urgent items", value: today.data.urgent_items, hot: today.data.urgent_items > 0, to: "/orders?status=draft" },
-              { label: "Empty within 3 days", value: today.data.running_out_soon, hot: today.data.running_out_soon > 0, to: "/stock?status=critical" },
-              { label: "Empty this week", value: today.data.running_out_this_week, to: "/stock?status=warning" },
-              { label: "Prices to look at", value: today.data.price_alerts, to: "/prices" },
-            ]}
-          />
-        )}
-      </div>
-
-      <div className="page">
-        <Section title="Approve today's orders" more={{ to: "/orders", label: "All orders" }}>
-          <Loaded query={drafts} what="orders">
-            {(orders) =>
-              orders.length ? (
-                <div className="orders">{orders.map((o) => <OrderCard key={o.number} order={o} />)}</div>
-              ) : (
-                <p className="empty">Every order is dealt with. The agent plans again tomorrow morning.</p>
-              )
-            }
-          </Loaded>
-        </Section>
-
-        <div className="split">
-          <Section title="Running out first" more={{ to: "/stock", label: "All stock" }}>
+          </Card>
+          <Card title="Running out first" more={{ to: "/stock", label: "View all" }} flush>
             <Loaded query={stock} what="stock">
               {(rows) => (
-                <ol className="stock-list compact">
-                  {rows.slice(0, 8).map((r) => (
+                <ul className="list">
+                  {rows.slice(0, 6).map((r) => (
                     <li key={r.product_id}>
                       <Link to={`/stock/${r.product_id}`}>
                         <span className="name">{r.name}</span>
@@ -102,31 +138,32 @@ export const TodayPage = () => {
                       </Link>
                     </li>
                   ))}
-                </ol>
+                </ul>
               )}
             </Loaded>
-          </Section>
-          <Section title="Prices to look at" more={{ to: "/prices", label: "All prices" }}>
+          </Card>
+          <Card title="Prices to look at" more={{ to: "/prices", label: "View all" }} flush>
             <Loaded query={prices} what="prices">
               {(alerts) =>
                 alerts.length ? (
-                  <ul className="mini-list">
-                    {alerts.slice(0, 5).map((p) => (
+                  <ul className="list">
+                    {alerts.slice(0, 4).map((p) => (
                       <li key={p.product_id}>
-                        <Link to={`/stock/${p.product_id}`}>{p.name}</Link>
-                        <span>{naira(p.our_price)} vs {naira(p.competitor_avg)}</span>
-                        <b>{Math.round(Math.abs(p.gap) * 100)}% {p.alert}</b>
+                        <Link to={`/stock/${p.product_id}`}>
+                          <span className="name">{p.name}</span>
+                          <span className="list-end"><b>{Math.round(Math.abs(p.gap) * 100)}% {p.alert}</b><small>{naira(p.our_price)} vs {naira(p.competitor_avg)}</small></span>
+                        </Link>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="empty">Every price is within 8% of the competition.</p>
+                  <p className="empty pad">Every price is within 8% of the competition.</p>
                 )
               }
             </Loaded>
-          </Section>
+          </Card>
         </div>
       </div>
-    </>
+    </div>
   );
 };
