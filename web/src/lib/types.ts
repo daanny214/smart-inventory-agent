@@ -157,4 +157,7 @@ export type AgentStatus = {
   gemini: { available: boolean; model: string };
 };
 
-export type Answer = { answer: string; source: string; unchecked: string[] };
+
+export type ChatSummary = { id: string; title: string; created: string; updated: string };
+export type ChatMessage = { role: "owner" | "assistant"; text: string; at?: string; unchecked?: string[] };
+export type Chat = ChatSummary & { messages: ChatMessage[] };

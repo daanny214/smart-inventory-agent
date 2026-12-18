@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { post, put, request } from "./api";
 import type {
   AgentStatus,
-  Answer,
+  Chat,
+  ChatSummary,
   Order,
   PriceAlert,
   Product,
@@ -32,6 +33,8 @@ export const keys = {
   runs: ["runs"] as const,
   run: (id: string) => ["runs", id] as const,
   results: ["results"] as const,
+  chats: ["chats"] as const,
+  chat: (id: string) => ["chats", id] as const,
 };
 
 const get = <T,>(path: string) => () => request<T>(path);
@@ -93,8 +96,25 @@ export const useSaveSettings = () => {
   });
 };
 
-export const useAsk = () =>
-  useMutation({
-    mutationFn: (body: { question: string; history: { role: string; text: string }[] }) =>
-      post<Answer>("/api/ask", body),
+export const useChats = () => useQuery({ queryKey: keys.chats, queryFn: get<ChatSummary[]>("/api/chats") });
+export const useChat = (id?: string) =>
+  useQuery({ queryKey: keys.chat(id ?? ""), queryFn: get<Chat>(`/api/chats/${enc(id ?? "")}`), enabled: !!id });
+
+export const useCreateChat = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => post<Chat>("/api/chats"),
+    onSuccess: (chat) => {
+      client.setQueryData(keys.chat(chat.id), chat);
+      client.invalidateQueries({ queryKey: keys.chats, exact: true });
+    },
   });
+};
+
+export const useDeleteChat = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => request(`/api/chats/${enc(id)}`, { method: "DELETE" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.chats, exact: true }),
+  });
+};

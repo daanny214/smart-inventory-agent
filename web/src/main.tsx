@@ -35,7 +35,7 @@ const router = createBrowserRouter([
       { path: "/suppliers", element: <SuppliersPage /> },
       { path: "/suppliers/:id", element: <SupplierPage /> },
       { path: "/prices", element: <PricesPage /> },
-      { path: "/ask", element: <AskPage /> },
+      { path: "/ask/:chatId?", element: <AskPage /> },
       { path: "/agent", element: <AgentPage /> },
       { path: "/agent/runs/:id", element: <RunPage /> },
       { path: "/performance", element: <PerformancePage /> },
