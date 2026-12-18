@@ -25,6 +25,13 @@ SIZES = re.compile(r"\d[\d.,]*\s?(?:ml|cl|l|g|kg)\b", re.IGNORECASE)
 LOOK_AHEAD = 14
 SALES_DAYS = 28
 RECEIPTS_SHOWN = 40
+ORDER_STEPS = {
+    "draft": "drafted by the agent, waiting for the owner's approval",
+    "approved": "approved by the owner, not yet sent to the supplier",
+    "sent": "sent to the supplier, goods on the way",
+    "received": "goods received and put on the shelf",
+    "rejected": "rejected by the owner",
+}
 
 SYSTEM = """You are the shop assistant inside the stock app of {shop}, a provisions shop in Lagos, \
 Nigeria. You talk with the owner like a smart, friendly business advisor who knows this shop \
@@ -118,10 +125,17 @@ def facts(
             f"- {r['name']} ({r['category']}, from {r['supplier']}): {r['on_hand']} on hand, "
             f"{r['on_order']} on the way, about {round(r['daily_forecast'])} a day, runs out {out}"
         )
-    lines += ["", "Today's purchase orders:"]
+    lines += ["", "Today's purchase orders, with every step the owner took and when:"]
     for o in orders:
         items = ", ".join(f"{line['cases']} cases of {line['name']}" for line in o["lines"])
-        lines.append(f"- {o['supplier']}: ₦{o['total']:,.0f}, {o['status']}: {items}")
+        steps = "; ".join(
+            f"{ORDER_STEPS.get(step['status'], step['status'])} at {step['at'][11:16]}"
+            for step in o.get("history", [])
+        )
+        lines.append(
+            f"- {o['number']} to {o['supplier']}, ₦{o['total']:,.0f}: {items}. "
+            f"Now: {ORDER_STEPS.get(o['status'], o['status'])}" + (f" ({steps})" if steps else "")
+        )
     lines += ["", "Prices more than 8% away from competitors:"]
     for p in prices:
         lines.append(

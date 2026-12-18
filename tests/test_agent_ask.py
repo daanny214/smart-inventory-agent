@@ -90,3 +90,20 @@ def test_facts_list_what_was_sold_today():
     text = facts("Oja Stores", date(2026, 12, 17), [], [], [], [], None, till)
     assert "- Milo Refill 400g: 1 sold, ₦5,000" in text
     assert "- 13:28, Bisi, cash: 2 Coca-Cola 50cl; ₦7,100" in text
+
+
+def test_facts_spell_out_each_order_step():
+    order = {
+        "number": "PO-1",
+        "supplier": "Adaeze",
+        "total": 1000.0,
+        "status": "approved",
+        "lines": [{"cases": 2, "name": "Milo"}],
+        "history": [
+            {"status": "draft", "at": "2026-12-18T13:31:00"},
+            {"status": "approved", "at": "2026-12-18T13:49:00"},
+        ],
+    }
+    text = facts("Oja Stores", date(2026, 12, 18), [], [order], [], [])
+    assert "Now: approved by the owner, not yet sent to the supplier" in text
+    assert "approved by the owner, not yet sent to the supplier at 13:49" in text
