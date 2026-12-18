@@ -24,6 +24,7 @@ EVENTS = {
 SIZES = re.compile(r"\d[\d.,]*\s?(?:ml|cl|l|g|kg)\b", re.IGNORECASE)
 LOOK_AHEAD = 14
 SALES_DAYS = 28
+RECEIPTS_SHOWN = 40
 
 SYSTEM = """You are the shop assistant inside the stock app of {shop}, a provisions shop in Lagos, \
 Nigeria. You talk with the owner like a smart, friendly business advisor who knows this shop \
@@ -69,11 +70,33 @@ def facts(
     prices: list[dict],
     suppliers: list[dict],
     sales: list[dict] | None = None,
+    till: dict | None = None,
 ) -> str:
     """Today's facts as plain lines the model can quote from."""
     lines = [f"Shop: {shop}. Today is {say_day(today)}.", "", "Coming up in the next two weeks:"]
     lines += [f"- {e}" for e in upcoming(today)] or ["- nothing special"]
 
+    if till:
+        paid = ", ".join(f"{k} ₦{v:,.0f}" for k, v in till["by_payment"].items() if v)
+        lines += [
+            "",
+            f"At the till today so far: ₦{till['total']:,.0f} from {till['sales']} sales, "
+            f"{till['items']} items" + (f" ({paid})" if paid else "") + ".",
+        ]
+        if till.get("products"):
+            lines += ["Sold today so far, by product:"]
+            lines += [
+                f"- {p['name']}: {p['quantity']} sold, ₦{p['amount']:,.0f}"
+                for p in till["products"]
+            ]
+        if till.get("receipts"):
+            lines += ["Today's sales, newest first (time, served by, paid by, items, total):"]
+            for r in till["receipts"][:RECEIPTS_SHOWN]:
+                items = ", ".join(f"{x['quantity']} {x['name']}" for x in r["lines"])
+                lines.append(
+                    f"- {r['at'][11:16]}, {r['cashier']}, {r['payment']}: {items}; "
+                    f"₦{r['total']:,.0f}"
+                )
     if sales:
         lines += ["", f"Sales in the last {SALES_DAYS} days, best first (units, takings, margin):"]
         for s in sorted(sales, key=lambda s: -s["takings"]):

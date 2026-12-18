@@ -70,7 +70,7 @@ def test_stream_yields_pieces_and_sends_the_whole_conversation(keyed, monkeypatc
     seen = {}
     events = [
         {"candidates": [{"content": {"parts": [{"text": "Hello "}]}}]},
-        {"candidates": [{"content": {"parts": [{"text": "there"}]}}]},
+        {"candidates": [{"content": {"parts": [{"text": "there"}]}, "finishReason": "STOP"}]},
     ]
     payload = "".join(f"data: {json.dumps(e)}\n\n" for e in events).encode()
 
@@ -88,3 +88,20 @@ def test_stream_yields_pieces_and_sends_the_whole_conversation(keyed, monkeypatc
     assert "".join(gemini.stream(turns, system="be brief")) == "Hello there"
     assert "alt=sse" in seen["url"] and "test-key" not in seen["url"]
     assert [c["role"] for c in seen["body"]["contents"]] == ["user", "model", "user"]
+
+
+def test_stream_raises_when_gemini_stops_part_way(keyed, monkeypatch):
+    events = [
+        {"candidates": [{"content": {"parts": [{"text": "My apologies, I"}]}}]},
+        {"error": {"code": 503, "message": "The model is overloaded."}},
+    ]
+    payload = "".join(f"data: {json.dumps(e)}\n\n" for e in events).encode()
+    monkeypatch.setattr(
+        gemini.urllib.request, "urlopen", lambda request, timeout: _Response(payload)
+    )
+    with pytest.raises(gemini.GeminiError, match="overloaded"):
+        list(gemini.stream([{"role": "user", "text": "hi"}]))
+    cut = "".join(f"data: {json.dumps(e)}\n\n" for e in events[:1]).encode()
+    monkeypatch.setattr(gemini.urllib.request, "urlopen", lambda request, timeout: _Response(cut))
+    with pytest.raises(gemini.GeminiError, match="cut off"):
+        list(gemini.stream([{"role": "user", "text": "hi"}]))

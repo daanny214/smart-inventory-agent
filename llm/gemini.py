@@ -103,15 +103,27 @@ def stream(turns: list[dict], system: str | None = None, timeout: float = 60):
         raise GeminiError(f"Gemini returned HTTP {error.code}") from None
     except (urllib.error.URLError, TimeoutError) as error:
         raise GeminiError(f"Couldn't reach Gemini: {error}") from None
+    finished = False
     with response:
         for raw in response:
             line = raw.decode("utf-8").strip()
             if not line.startswith("data:"):
                 continue
             try:
-                parts = json.loads(line[5:])["candidates"][0]["content"]["parts"]
-            except (KeyError, IndexError, json.JSONDecodeError):
+                event = json.loads(line[5:])
+            except json.JSONDecodeError:
                 continue
+            if "error" in event:
+                message = event["error"].get("message", "unknown error")
+                raise GeminiError(f"Gemini stopped part-way: {message}")
+            candidate = (event.get("candidates") or [{}])[0]
+            parts = candidate.get("content", {}).get("parts", [])
             text = "".join(part.get("text", "") for part in parts)
             if text:
                 yield text
+            if candidate.get("finishReason"):
+                if candidate["finishReason"] not in ("STOP", "MAX_TOKENS"):
+                    raise GeminiError(f"Gemini stopped: {candidate['finishReason']}")
+                finished = True
+    if not finished:
+        raise GeminiError("Gemini's answer was cut off")

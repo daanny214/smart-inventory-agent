@@ -65,3 +65,28 @@ def test_chats_are_kept_and_titled(tmp_path):
     assert store.all()[0]["id"] == chat["id"] and "messages" not in store.all()[0]
     store.delete(chat["id"])
     assert store.all() == []
+
+
+def test_facts_list_what_was_sold_today():
+    till = {
+        "total": 7100.0,
+        "sales": 1,
+        "items": 3,
+        "by_payment": {"cash": 7100.0},
+        "products": [
+            {"name": "Milo Refill 400g", "quantity": 1, "amount": 5000.0},
+            {"name": "Coca-Cola 50cl", "quantity": 2, "amount": 1300.0},
+        ],
+        "receipts": [
+            {
+                "at": "2026-12-18T13:28:47",
+                "cashier": "Bisi",
+                "payment": "cash",
+                "total": 7100.0,
+                "lines": [{"quantity": 2, "name": "Coca-Cola 50cl"}],
+            }
+        ],
+    }
+    text = facts("Oja Stores", date(2026, 12, 17), [], [], [], [], None, till)
+    assert "- Milo Refill 400g: 1 sold, ₦5,000" in text
+    assert "- 13:28, Bisi, cash: 2 Coca-Cola 50cl; ₦7,100" in text

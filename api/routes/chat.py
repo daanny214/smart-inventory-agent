@@ -15,6 +15,9 @@ class NewMessage(BaseModel):
     text: str
 
 
+ATTEMPTS = 2
+
+
 def _event(data: dict) -> str:
     return f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -64,21 +67,23 @@ def router(shop: Shop, stream=None) -> APIRouter:
         shop.chats.add(chat_id, "owner", text)
 
         def events():
-            pieces: list[str] = []
-            try:
-                for piece in write(
-                    turns(history, text), system=system_prompt(shop_name(), facts_text)
-                ):
-                    pieces.append(piece)
-                    yield _event({"delta": piece})
-            except gemini.GeminiError as error:
-                yield _event({"error": f"The assistant couldn't answer: {error}"})
-            finally:
+            system = system_prompt(shop_name(), facts_text)
+            for attempt in range(ATTEMPTS):
+                pieces: list[str] = []
+                try:
+                    for piece in write(turns(history, text), system=system):
+                        pieces.append(piece)
+                        yield _event({"delta": piece})
+                except gemini.GeminiError as error:
+                    if not pieces and attempt + 1 < ATTEMPTS:
+                        continue  # nothing shown yet: quietly try again
+                    yield _event({"error": f"The answer was cut off ({error}). Ask again."})
+                    return  # a half answer isn't saved
                 answer = "".join(pieces).strip()
-                if answer:
-                    check = unchecked(answer, facts_text, text, history)
-                    message = shop.chats.add(chat_id, "assistant", answer, unchecked=check)
-                    yield _event({"done": True, "message": message})
+                check = unchecked(answer, facts_text, text, history)
+                message = shop.chats.add(chat_id, "assistant", answer, unchecked=check)
+                yield _event({"done": True, "message": message})
+                return
 
         return StreamingResponse(events(), media_type="text/event-stream")
 
