@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,7 +20,9 @@ def client(tmp_path_factory):
         yield "Coca-Cola runs out Sat 19 Dec. "
         yield "Order 999 crates."
 
-    app = create_app(state=folder / "state", schedule=False, stream=fake_stream)
+    app = create_app(
+        state=folder / "state", schedule=False, stream=fake_stream, now=lambda: date(2026, 12, 18)
+    )
     with TestClient(app) as client:
         yield client
     mp.undo()
@@ -108,3 +111,54 @@ def test_chat_streams_and_saves_the_reply(client):
     assert client.post(f"/api/chats/{chat['id']}/messages", json={"text": " "}).status_code == 422
     assert client.delete(f"/api/chats/{chat['id']}").status_code == 200
     assert client.get(f"/api/chats/{chat['id']}").status_code == 404
+
+
+def test_the_till_sells_and_takes_stock_off(client):
+    till = client.get("/api/till").json()
+    coke = next(p for p in till["products"] if p["name"] == "Coca-Cola 50cl")
+    sale = {
+        "lines": [{"product_id": coke["product_id"], "quantity": 3}],
+        "payment": "transfer",
+        "cashier": "Bisi",
+    }
+    receipt = client.post("/api/sales", json=sale).json()
+    assert receipt["total"] == 3 * coke["price"] and receipt["cashier"] == "Bisi"
+    after = client.get("/api/till").json()
+    assert (
+        next(p for p in after["products"] if p["product_id"] == coke["product_id"])["on_hand"]
+        == coke["on_hand"] - 3
+    )
+    assert after["takings"]["by_payment"]["transfer"] == receipt["total"]
+    stock = client.get("/api/stock").json()
+    assert (
+        next(r for r in stock if r["product_id"] == coke["product_id"])["on_hand"]
+        == coke["on_hand"] - 3
+    )
+    too_many = {"lines": [{"product_id": coke["product_id"], "quantity": 10**6}]}
+    assert "left" in client.post("/api/sales", json=too_many).json()["detail"]
+    assert client.get("/api/sales").json()["receipts"][0]["id"] == receipt["id"]
+
+
+def test_a_new_product_can_be_sold_straight_away(client):
+    new = {
+        "name": "Mr Chef Seasoning 10g",
+        "category": "flour",
+        "unit": "pack",
+        "case_size": 10,
+        "supplier_id": "S2",
+        "cost_price": 1500,
+        "selling_price": 1800,
+        "on_hand": 20,
+    }
+    product_id = client.post("/api/products", json=new).json()["product_id"]
+    assert client.post("/api/products", json=new).status_code == 409
+    row = next(r for r in client.get("/api/stock").json() if r["product_id"] == product_id)
+    assert row["status"] == "new" and row["on_hand"] == 20
+    assert client.get(f"/api/products/{product_id}").json()["history"] == []
+    sale = {"lines": [{"product_id": product_id, "quantity": 2}]}
+    assert client.post("/api/sales", json=sale).json()["total"] == 3600
+    assert client.put(f"/api/products/{product_id}/stock", json={"on_hand": 15}).status_code == 200
+    edited = {**new, "selling_price": 1900}
+    del edited["on_hand"]
+    assert client.put(f"/api/products/{product_id}", json=edited).status_code == 200
+    assert client.get(f"/api/products/{product_id}").json()["selling_price"] == 1900

@@ -1,7 +1,7 @@
 """The shop as the server sees it: data, today's snapshot, orders, settings and the run log."""
 
 import threading
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from agent.ask import SALES_DAYS, facts
@@ -13,14 +13,16 @@ from orders.drafts import draft_orders
 from orders.messages import shop_name, write_message
 from orders.store import OrderBook
 from sources import DataCenterSource
+from sources.shop_db import ShopDB
 
 from .snapshot import Snapshot
 
 
 class Shop:
-    def __init__(self, data: Path, state: Path):
+    def __init__(self, data: Path, state: Path, now=date.today):
         self.data = data
-        self.source = DataCenterSource(data)
+        self.sample = DataCenterSource(data)  # the simulated shop, for the Performance page
+        self.source = ShopDB(state / "shop.db", seed=self.sample, now=now)
         self.book = OrderBook(state / "orders.json")
         self.runs = RunLog(state / "runs.jsonl")
         self.chats = ChatStore(state / "chats.json")
@@ -65,8 +67,18 @@ class Shop:
             }
             return self.runs.add(run)
 
+    def changed(self, *parts: str) -> None:
+        """The shop's records changed: forget what depends on them. With no parts, start over
+        (a new product needs new forecasts)."""
+        if parts:
+            self.snapshot.refresh(*parts)
+        else:
+            self.snapshot = Snapshot(self.source, self.settings)
+
     def ensure_planned(self) -> dict:
         """Today's latest run, planning first if the agent hasn't run for today yet."""
+        if self.source.today() != self.snapshot.today:
+            self.changed()  # a new day
         latest = self.runs.latest()
         if latest and latest["day"] == str(self.snapshot.today):
             return latest
@@ -119,4 +131,5 @@ class Shop:
             snap.prices,
             snap.suppliers.reset_index().to_dict("records"),
             self.sales(),
+            self.source.takings(snap.today),
         )

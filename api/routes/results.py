@@ -15,8 +15,8 @@ def router(shop: Shop) -> APIRouter:
 
     @cache
     def results() -> dict:
-        replayed = replay(shop.source, shop.data / "truth", days=REPLAY_DAYS)
-        accuracy = score(backtest(shop.source, read_truth(shop.data))).wape
+        replayed = replay(shop.sample, shop.data / "truth", days=REPLAY_DAYS)
+        accuracy = score(backtest(shop.sample, read_truth(shop.data))).wape
         return {
             "replay": replayed.reset_index().to_dict("records"),
             "replay_days": REPLAY_DAYS,

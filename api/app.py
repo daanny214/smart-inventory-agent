@@ -5,6 +5,7 @@ python -m api        # http://127.0.0.1:8000
 
 import threading
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -14,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from data_center.generate import DEFAULT_OUT
 
-from .routes import agent, chat, orders, results, stock, suppliers
+from .routes import agent, chat, orders, products, results, sales, stock, suppliers
 from .shop import Shop
 
 DIST = Path(__file__).parent.parent / "web" / "dist"
@@ -26,9 +27,13 @@ JOB = "morning-plan"
 
 
 def create_app(
-    data: Path = DEFAULT_OUT, state: Path = Path("state"), schedule: bool = True, stream=None
+    data: Path = DEFAULT_OUT,
+    state: Path = Path("state"),
+    schedule: bool = True,
+    stream=None,
+    now=date.today,
 ) -> FastAPI:
-    shop = Shop(data, state)
+    shop = Shop(data, state, now=now)
     scheduler = BackgroundScheduler()
 
     def plan_on_schedule(settings) -> None:
@@ -75,6 +80,8 @@ def create_app(
         suppliers.router(shop),
         agent.router(shop, next_run),
         chat.router(shop, stream),
+        products.router(shop),
+        sales.router(shop),
         performance,
     ):
         app.include_router(r)
