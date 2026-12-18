@@ -36,6 +36,9 @@ Forecast error over thirteen two-week forecasts (WAPE, lower is better): moving 
   sends the WhatsApp message. Nothing goes out on its own.
 - **Gemini** writes the supplier messages and the owner's morning note. Every number in its text
   is checked against the order; if it adds or changes one, a plain template is used instead.
+- **The app:** Today (what needs the owner), Orders, Stock and each product, Suppliers, Prices,
+  Ask the agent (questions answered from the shop's data, numbers checked), Agent (run it now,
+  past plans, settings) and Performance. The server plans every morning on a schedule.
 
 ## Run it
 
@@ -44,6 +47,8 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 
+cd web && pnpm install && pnpm build && cd ..
+python -m api                    # the app at http://127.0.0.1:8000, plans daily at 07:00
 python -m agent                  # morning note and today's plan
 python -m orders draft           # draft orders; then: list, show, approve, reject, send
 python -m agent.replay           # owner vs agent
@@ -55,21 +60,24 @@ python -m data_center.generate   # rebuild the shop data
 For Gemini, copy `.env.example` to `.env` and add a free key from
 [Google AI Studio](https://aistudio.google.com). Without one, templates are used.
 
+To work on the app, run `python -m api` and `pnpm dev` in `web/` (http://localhost:5173).
+
 ## Layout
 
 ```
 data_center/   simulated shop and its data
 sources/       the data interface
 forecasting/   forecasts, stockout outlook, backtest
-agent/         reorder decisions, daily plan, morning note, replay
+agent/         reorder decisions, daily plan, settings, run log, morning note, Ask, replay
 orders/        purchase orders, approval, supplier messages
 llm/           Gemini client and number checks
+api/           the server: API, daily schedule
+web/           the app (React, Vite, TypeScript, React Query)
 tests/
 ```
 
 ## Next
 
-- Dashboard
 - A real shop
 
-Python · pandas · statsmodels · APScheduler · Gemini
+Python · pandas · statsmodels · APScheduler · Gemini · FastAPI · React
