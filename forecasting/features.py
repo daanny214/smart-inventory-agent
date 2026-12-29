@@ -85,8 +85,15 @@ def _row(day: date) -> tuple[float, ...]:
     return weekdays + tuple(float(flags[name]) for name in FLAGS)
 
 
+def calendar_matrix(dates: Iterable[date]) -> np.ndarray:
+    """The same values as calendar_features, as a plain array (rows = dates, COLUMNS order)."""
+    dates = list(dates)
+    return np.array([_row(day) for day in dates], dtype=float).reshape(len(dates), len(COLUMNS))
+
+
 def calendar_features(dates: Iterable[date]) -> pd.DataFrame:
     """One row per date, one 0/1 column per weekday and calendar flag."""
     dates = list(dates)
-    values = np.array([_row(day) for day in dates], dtype=float).reshape(len(dates), len(COLUMNS))
-    return pd.DataFrame(values, index=pd.Index(dates, name="date"), columns=list(COLUMNS))
+    return pd.DataFrame(
+        calendar_matrix(dates), index=pd.Index(dates, name="date"), columns=list(COLUMNS)
+    )

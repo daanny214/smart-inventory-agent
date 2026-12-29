@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-from .features import calendar_features
+from .features import calendar_matrix
 
 
 class Model(Protocol):
@@ -64,12 +64,19 @@ class CalendarPoisson:
         self._fallback = MovingAverage()
 
     def _design(self, dates: list[date], log_price_ratio) -> np.ndarray:
-        features = calendar_features(dates)
+        """Columns: const, the calendar features, trend, log price ratio. Built as an array, not a
+        DataFrame: it's made for every product on every forecast."""
+        n = len(dates)
         # The trend stops at the last day we've seen: it shouldn't run away into the future.
-        features["trend"] = [(min(d, self._last_day) - self._origin).days / 365 for d in dates]
-        features["log_price_ratio"] = log_price_ratio
-        features.insert(0, "const", 1.0)
-        return features.to_numpy(dtype=float)
+        trend = [(min(d, self._last_day) - self._origin).days / 365 for d in dates]
+        return np.column_stack(
+            [
+                np.ones(n),
+                calendar_matrix(dates),
+                np.asarray(trend, dtype=float),
+                np.broadcast_to(np.asarray(log_price_ratio, dtype=float), (n,)),
+            ]
+        )
 
     def fit(self, history: pd.DataFrame) -> "CalendarPoisson":
         self._fallback.fit(history)
