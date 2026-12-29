@@ -94,7 +94,11 @@ class Agent:
         self.models: dict = {}
 
     def record(self, day: date, product_id: str, sold: int, sold_out: bool) -> None:
-        self.histories[product_id].loc[day, ["units_sold", "sold_out"]] = [float(sold), sold_out]
+        # .at writes one cell without the label lookup work .loc does for a list of columns;
+        # this runs for every product on every replayed day.
+        history = self.histories[product_id]
+        history.at[day, "units_sold"] = float(sold)
+        history.at[day, "sold_out"] = sold_out
 
     def decide(self, day: date, shop: _Shop) -> list[tuple[str, int]]:
         days = [day + timedelta(days=i) for i in range(1, HORIZON_DAYS + 1)]
