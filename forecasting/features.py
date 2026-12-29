@@ -7,7 +7,9 @@ one matters is what the model learns from the sales, product by product.
 
 from collections.abc import Iterable
 from datetime import date, timedelta
+from functools import lru_cache
 
+import numpy as np
 import pandas as pd
 
 # Islamic dates are approximate: they depend on the moon sighting.
@@ -74,14 +76,17 @@ def _flags(day: date) -> dict[str, bool]:
     }
 
 
+@lru_cache(maxsize=4096)
+def _row(day: date) -> tuple[float, ...]:
+    """One date's features in COLUMNS order. A date's flags never change, so each is worked out
+    once: the replay and the daily plan ask for the same dates thousands of times."""
+    flags = _flags(day)
+    weekdays = tuple(float(day.weekday() == i + 1) for i in range(len(WEEKDAYS)))
+    return weekdays + tuple(float(flags[name]) for name in FLAGS)
+
+
 def calendar_features(dates: Iterable[date]) -> pd.DataFrame:
     """One row per date, one 0/1 column per weekday and calendar flag."""
     dates = list(dates)
-    rows = []
-    for day in dates:
-        row = {name: day.weekday() == i + 1 for i, name in enumerate(WEEKDAYS)}
-        row.update(_flags(day))
-        rows.append(row)
-    return pd.DataFrame(rows, index=pd.Index(dates, name="date"), columns=list(COLUMNS)).astype(
-        float
-    )
+    values = np.array([_row(day) for day in dates], dtype=float).reshape(len(dates), len(COLUMNS))
+    return pd.DataFrame(values, index=pd.Index(dates, name="date"), columns=list(COLUMNS))
