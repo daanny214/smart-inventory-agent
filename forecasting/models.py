@@ -10,7 +10,6 @@ from typing import Protocol
 
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
 
 from .features import calendar_matrix
 
@@ -92,6 +91,10 @@ class CalendarPoisson:
         x = self._design(list(train.index), train.log_price_ratio.to_numpy())
         penalty = np.full(x.shape[1], self.penalty)
         penalty[0] = 0.0  # don't shrink the overall level
+        # Loaded here, not at the top: statsmodels takes most of a second to import, and commands
+        # like `python -m orders list` never fit a model.
+        import statsmodels.api as sm
+
         result = sm.GLM(train.units_sold.to_numpy(), x, family=sm.families.Poisson())
         start = (
             start_params if start_params is not None and len(start_params) == x.shape[1] else None
