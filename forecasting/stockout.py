@@ -8,7 +8,6 @@ on a product with a 20% chance of running out this week.
 from datetime import date
 
 import pandas as pd
-from scipy.stats import poisson
 
 LIKELY = 0.5
 EARLY_WARNING = 0.2
@@ -33,6 +32,9 @@ def stockout_outlook(
 
     Orders are assumed to arrive on their expected date, before the shop opens.
     """
+    # Loaded on first use: scipy.stats is slow to import and most commands never need it.
+    from scipy.stats import poisson
+
     rows = []
     for product_id, days in forecasts.groupby("product_id"):
         days = days.set_index("date").sort_index()

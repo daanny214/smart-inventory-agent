@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 import pandas as pd
-from scipy.stats import poisson
 
 SERVICE_LEVEL = 0.95
 REVIEW_DAYS = 1
@@ -78,6 +77,9 @@ def reorder(
     `forecast` is expected demand per day starting tomorrow. `lookahead_days` asks: would we
     need to order within that many days? Used to top up an order to a supplier's minimum.
     """
+    # Loaded on first use: scipy.stats is slow to import and most commands never need it.
+    from scipy.stats import poisson
+
     protect = safe_days + REVIEW_DAYS + lookahead_days
     until = today + timedelta(days=protect)
     arriving = sum(q for d, q in arrivals.items() if d <= until)
