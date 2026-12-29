@@ -78,7 +78,11 @@ class CalendarPoisson:
             ]
         )
 
-    def fit(self, history: pd.DataFrame) -> "CalendarPoisson":
+    def fit(
+        self, history: pd.DataFrame, start_params: np.ndarray | None = None
+    ) -> "CalendarPoisson":
+        """start_params: last fit's answer, to start the search from (a weekly refit on one more
+        week of sales lands close to it, so it converges in fewer steps)."""
         self._fallback.fit(history)
         train = _in_stock(history)
         if len(train) < self.MIN_DAYS or train.units_sold.sum() == 0:
@@ -89,8 +93,16 @@ class CalendarPoisson:
         penalty = np.full(x.shape[1], self.penalty)
         penalty[0] = 0.0  # don't shrink the overall level
         result = sm.GLM(train.units_sold.to_numpy(), x, family=sm.families.Poisson())
-        self._params = result.fit_regularized(alpha=penalty, L1_wt=0.0).params
+        start = (
+            start_params if start_params is not None and len(start_params) == x.shape[1] else None
+        )
+        self._params = result.fit_regularized(alpha=penalty, L1_wt=0.0, start_params=start).params
         return self
+
+    @property
+    def params(self) -> np.ndarray | None:
+        """The fitted coefficients, or None when it fell back to the moving average."""
+        return self._params
 
     def predict(self, dates: list[date], log_price_ratio: float = 0.0) -> np.ndarray:
         if self._params is None:

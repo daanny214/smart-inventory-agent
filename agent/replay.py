@@ -107,7 +107,10 @@ class Agent:
         for p in self.products.itertuples():
             seen = self.histories[p.product_id].loc[:day]
             if refit:
-                self.models[p.product_id] = CalendarPoisson().fit(seen)
+                previous = self.models.get(p.product_id)
+                self.models[p.product_id] = CalendarPoisson().fit(
+                    seen, start_params=previous.params if previous else None
+                )
             ratio = float(seen.log_price_ratio.iloc[-1])
             forecast = pd.Series(self.models[p.product_id].predict(days, ratio), index=days)
             args = dict(
