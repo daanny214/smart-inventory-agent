@@ -98,13 +98,13 @@ button, input, select { font: inherit; color: inherit; }
 /* Page */
 .page { padding: 20px 24px 48px; max-width: 1360px; }
 .page.narrow { max-width: 920px; }
-.page-head { margin-bottom: 18px; }
+.page-head { margin-bottom: 22px; }
 .back { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; color: var(--muted); font-size: 13px; font-weight: 500; margin-bottom: 4px; }
 .back:hover { color: var(--ink); }
 .page-title { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
 .page-title > div:first-child { flex: 1 1 28rem; }
-.page-head h1 { font-size: 22px; }
-.lead { color: var(--muted); max-width: 80ch; margin-top: 4px; }
+.page-head h1 { font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; }
+.lead { color: var(--muted); max-width: 80ch; margin-top: 6px; font-size: 15px; }
 .head-actions { display: flex; gap: 8px; align-items: center; }
 .section { margin-top: 20px; }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 10px; }
@@ -126,13 +126,14 @@ button, input, select { font: inherit; color: inherit; }
 .card-body.flush .table-wrap { border: 0; border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: none; }
 
 /* Today */
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.kpi { display: grid; gap: 2px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.kpi { display: grid; gap: 8px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .kpi:hover { border-color: var(--faint); }
 .kpi-label { color: var(--muted); font-size: 13px; font-weight: 500; }
-.kpi-value { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.kpi-value { font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpi-value.hot { color: var(--critical); }
-.kpi-note { color: var(--faint); font-size: 12px; }
+.kpi-value.amber { color: var(--warning); }
+.kpi-note { color: var(--muted); font-size: 13px; }
 .dash { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
 .dash-main, .dash-side { display: grid; gap: 16px; }
 .note-text { font-size: 14px; line-height: 1.55; }
@@ -153,7 +154,7 @@ button, input, select { font: inherit; color: inherit; }
 .button:hover { opacity: .9; }
 .button.ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .button.ghost:hover { background: var(--hover); opacity: 1; }
-.button.pink { background: var(--accent); color: var(--accent-ink); }
+.button.pink, .button.primary { background: var(--accent); color: var(--accent-ink); }
 .button.sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
 .button:disabled { opacity: .5; cursor: default; }
 input[type="search"]:not(#product-search), input[type="time"], .actions input, select {

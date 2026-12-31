@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Legend, SalesChart } from "../components/sales-chart";
 import { StockBar } from "../components/stock-bar";
 import { Card, Loaded, PageHead } from "../components/ui";
-import { fmt, naira, plural, short } from "../lib/format";
+import { fmt, naira, plural } from "../lib/format";
 import { useOrderAction, useOrders, usePrices, useProduct, useRunAgent, useStock, useToday } from "../lib/queries";
 import type { Order, StockRow, Today } from "../lib/types";
 
@@ -11,21 +11,27 @@ import type { Order, StockRow, Today } from "../lib/types";
 const pickHero = (stock: StockRow[]) =>
   [...stock].filter((r) => r.status === "critical").sort((a, b) => b.daily_forecast - a.daily_forecast)[0] ?? stock[0];
 
+/** "Good morning" before noon, "Good afternoon" until 5pm, then "Good evening". */
+const greeting = (now = new Date()) => {
+  const h = now.getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 const Kpis = ({ t }: { t: Today }) => {
   const items = [
-    { label: "To approve", value: short(t.pending_total), note: plural(t.orders_to_approve, "order"), to: "/orders" },
+    { label: "To approve", value: naira(t.pending_total), note: plural(t.orders_to_approve, "order"), to: "/orders" },
     { label: "Urgent items", value: t.urgent_items, note: "in today's orders", to: "/orders", hot: t.urgent_items > 0 },
     { label: "Empty within 3 days", value: t.running_out_soon, note: `${t.running_out_this_week} this week`, to: "/stock?status=critical", hot: t.running_out_soon > 0 },
-    { label: "Prices to look at", value: t.price_alerts, note: "more than 8% off", to: "/prices" },
+    { label: "Prices to look at", value: t.price_alerts, note: "more than 8% off nearby shops", to: "/prices", warn: t.price_alerts > 0 },
   ];
   return (
     <div className="kpis">
       {items.map((k) => (
         <Link className="kpi" key={k.label} to={k.to}>
           <span className="kpi-label">{k.label}</span>
-          <span className={k.hot ? "kpi-value hot" : "kpi-value"}>{k.value}</span>
+          <span className={`kpi-value${"hot" in k && k.hot ? " hot" : ""}${"warn" in k && k.warn ? " amber" : ""}`}>{k.value}</span>
           <span className="kpi-note">{k.note}</span>
         </Link>
       ))}
@@ -82,12 +88,24 @@ export const TodayPage = () => {
   return (
     <div className="page">
       <PageHead
-        title="Today"
-        lead={today.data && `Planned at ${time(today.data.last_run.ran_at)} (${today.data.last_run.trigger}).`}
+        title={greeting()}
+        lead={
+          today.data &&
+          `The agent planned at ${time(today.data.last_run.ran_at)}. ${
+            today.data.orders_to_approve
+              ? `${plural(today.data.orders_to_approve, "order")} ${today.data.orders_to_approve === 1 ? "needs" : "need"} you.`
+              : "Nothing needs you right now."
+          }`
+        }
         actions={
-          <button className="button ghost" disabled={run.isPending} onClick={() => run.mutate()}>
-            {run.isPending ? "Planning…" : "Plan again"}
-          </button>
+          <>
+            <button className="button ghost" disabled={run.isPending} onClick={() => run.mutate()}>
+              {run.isPending ? "Planning…" : "Plan again"}
+            </button>
+            {!!today.data?.orders_to_approve && (
+              <Link className="button primary" to="/orders">Review orders →</Link>
+            )}
+          </>
         }
       />
       <Loaded query={today} what="today's plan">{(t) => <Kpis t={t} />}</Loaded>
