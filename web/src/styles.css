@@ -79,17 +79,19 @@ button, input, select { font: inherit; color: inherit; }
 .agent-on { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 13px; font-weight: 500; }
 .agent-on .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ed497; }
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 0 24px; background: var(--bg); color: var(--ink); }
-.top-search { position: relative; flex: 0 1 520px; margin-inline: auto; display: flex; align-items: center; }
-.top-search .icon { position: absolute; left: 10px; color: var(--faint); pointer-events: none; }
-.top-search input { width: 100%; height: 36px; padding: 0 12px 0 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--subtle); color: var(--ink); font-size: 14px; }
+.top-search { position: relative; flex: 0 1 480px; display: flex; align-items: center; }
+.top-search .icon { position: absolute; left: 12px; color: var(--faint); pointer-events: none; }
+.top-search input { width: 100%; height: 42px; padding: 0 52px 0 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 14px; box-shadow: var(--shadow); }
 .top-search input::placeholder { color: var(--faint); }
-.top-search input:focus { background: var(--surface); outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.top-search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.top-search .shortcut { position: absolute; right: 10px; font-family: var(--mono); font-size: 11px; color: var(--faint); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; pointer-events: none; }
+.top-search input:focus ~ .shortcut { display: none; }
 .search-results { position: absolute; top: 42px; left: 0; right: 0; list-style: none; margin: 0; padding: 6px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 28px #0000002e; }
 .search-results button { width: 100%; display: flex; justify-content: space-between; gap: 12px; min-height: 38px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; text-align: left; }
 .search-results li[aria-selected="true"] button, .search-results button:hover { background: var(--hover); }
 .search-results small { color: var(--muted); }
-.top-meta { width: 200px; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: var(--muted); font-size: 13px; }
-.theme { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.top-meta { margin-left: auto; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: var(--muted); font-size: 14px; }
+.theme { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
 .theme:hover { background: var(--hover); }
 .main { min-width: 0; }
 

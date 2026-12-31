@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useStock } from "../lib/queries";
@@ -10,6 +10,18 @@ export const ProductSearch = () => {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  // ⌘K (Ctrl+K elsewhere) jumps to the search from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        input.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const query = q.trim().toLowerCase();
   const hits = query ? (stock.data ?? []).filter((r) => r.name.toLowerCase().includes(query)).slice(0, 6) : [];
   const go = (id: string) => {
@@ -21,9 +33,11 @@ export const ProductSearch = () => {
       <Icon name="search" />
       <label className="sr" htmlFor="product-search">Search products</label>
       <input
+        ref={input}
         id="product-search"
         type="search"
         placeholder="Search products"
+        aria-keyshortcuts="Meta+K Control+K"
         autoComplete="off"
         value={q}
         onChange={(e) => { setQ(e.target.value); setActive(0); }}
@@ -37,6 +51,7 @@ export const ProductSearch = () => {
         aria-expanded={hits.length > 0}
         aria-controls="search-results"
       />
+      <kbd className="shortcut" aria-hidden="true">⌘K</kbd>
       {hits.length > 0 && (
         <ul id="search-results" className="search-results" role="listbox">
           {hits.map((r, i) => (
