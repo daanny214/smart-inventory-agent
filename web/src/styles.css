@@ -138,6 +138,24 @@ button, input, select { font: inherit; color: inherit; }
 .dash-main, .dash-side { display: grid; gap: 16px; }
 .note-text { font-size: 14px; line-height: 1.55; }
 .chart-note { color: var(--muted); margin-bottom: 8px; }
+/* The agent's note: the one dark card, so it reads as the agent talking */
+.agent-note { display: grid; gap: 14px; padding: 20px; border-radius: var(--r-card); background: var(--side-bg); color: #dce4df; }
+.agent-note header { display: flex; align-items: center; gap: 10px; }
+.agent-note h2 { color: #fff; font-size: 15px; }
+.agent-note small { color: var(--side-faint); font-size: 12px; }
+.agent-mark { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-bright); display: grid; place-items: center; flex: none; }
+.agent-mark svg { width: 16px; height: 16px; fill: none; stroke: #04140b; stroke-width: 2; stroke-linecap: round; }
+.agent-note .note-text { font-size: 14px; line-height: 1.6; }
+.note-check { color: var(--side-faint); font-size: 12px; }
+.note-check::before { content: "✓ "; color: #4ed497; font-weight: 600; }
+.note-ask { display: grid; place-items: center; min-height: 40px; border-radius: 10px; border: 1px solid #2e4237; color: #fff; font-weight: 500; }
+.note-ask:hover { background: #17241d; }
+.agent-note :focus-visible { outline-color: #4ed497; }
+/* Running out first: name and date on one line, the bar under it */
+.runout li a { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 16px; }
+.runout .runway { grid-column: auto; grid-template-columns: minmax(0, 1fr) auto; }
+.runout .track { height: 6px; border-radius: 99px; }
+.runout .fill { border-radius: 99px; }
 .list { list-style: none; margin: 0; padding: 4px 0; }
 .list li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 9px 16px; }
 .list li a:hover { background: var(--hover); }

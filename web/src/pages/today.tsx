@@ -135,20 +135,32 @@ export const TodayPage = () => {
         </div>
 
         <div className="dash-side">
-          <Card title="Morning note">
+          <section className="agent-note" aria-labelledby="note-title">
+            <header>
+              <span className="agent-mark" aria-hidden="true">
+                <svg viewBox="0 0 20 20"><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.5 4.5l2 2M13.5 13.5l2 2M4.5 15.5l2-2M13.5 6.5l2-2" /></svg>
+              </span>
+              <span>
+                <h2 id="note-title">Morning note</h2>
+                {today.data && <small>From the agent · {time(today.data.last_run.ran_at)}</small>}
+              </span>
+            </header>
             <Loaded query={today} what="the note">
               {(t) => (
                 <>
                   <p className="note-text">{t.brief.text}</p>
-                  <p className="fine">{t.brief.source === "gemini" ? "Written by Gemini. Numbers checked against the plan." : "Standard summary. Add a Gemini key for a written note."}</p>
+                  <p className="note-check">
+                    {t.brief.source === "gemini" ? "Written by Gemini · every number checked against the plan" : "Standard summary · add a Gemini key for a written note"}
+                  </p>
                 </>
               )}
             </Loaded>
-          </Card>
+            <Link className="note-ask" to="/ask">Ask a follow-up</Link>
+          </section>
           <Card title="Running out first" more={{ to: "/stock", label: "View all" }} flush>
             <Loaded query={stock} what="stock">
               {(rows) => (
-                <ul className="list">
+                <ul className="list runout">
                   {rows.slice(0, 6).map((r) => (
                     <li key={r.product_id}>
                       <Link to={`/stock/${r.product_id}`}>
