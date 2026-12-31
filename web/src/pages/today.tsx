@@ -46,14 +46,15 @@ const ApproveRow = ({ o }: { o: Order }) => {
     <tr>
       <td>
         <Link to={`/orders/${o.number}`}>{o.supplier}</Link>
-        <span className="sub-cell">{plural(o.lines.length, "product")} · by {fmt(o.expected_date)}</span>
+        <span className="sub-cell">{o.number} · {plural(o.lines.length, "product")}</span>
       </td>
-      <td>{urgent > 0 ? <span className="tag urgent">{urgent} urgent</span> : <span className="muted-cell">–</span>}</td>
-      <td className="num">{naira(o.total)}</td>
+      <td className="nowrap">{fmt(o.expected_date)}</td>
+      <td>{urgent > 0 ? <span className="pill red">{urgent} urgent</span> : <span className="muted-cell">On time</span>}</td>
+      <td className="num strong">{naira(o.total)}</td>
       <td className="num">
         <div className="row-actions">
           <Link className="button ghost sm" to={`/orders/${o.number}`}>Review</Link>
-          <button className="button sm" disabled={action.isPending} onClick={() => action.mutate({ number: o.number, act: "approve" })}>
+          <button className="button primary sm" disabled={action.isPending} onClick={() => action.mutate({ number: o.number, act: "approve" })}>
             Approve
           </button>
         </div>
@@ -112,13 +113,13 @@ export const TodayPage = () => {
 
       <div className="dash">
         <div className="dash-main">
-          <Card title="Orders to approve" more={{ to: "/orders", label: "View all" }} flush>
+          <Card title="Orders waiting for you" more={{ to: "/orders", label: "All orders" }} flush>
             <Loaded query={drafts} what="orders">
               {(orders) =>
                 orders.length ? (
                   <div className="table-wrap">
                     <table className="table stack">
-                      <thead><tr><th>Supplier</th><th>Urgent</th><th className="num">Total</th><th className="num"><span className="sr">Actions</span></th></tr></thead>
+                      <thead><tr><th>Supplier</th><th>Arrives</th><th>Urgency</th><th className="num">Total</th><th className="num"><span className="sr">Actions</span></th></tr></thead>
                       <tbody>{orders.map((o) => <ApproveRow key={o.number} o={o} />)}</tbody>
                     </table>
                   </div>

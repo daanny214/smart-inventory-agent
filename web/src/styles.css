@@ -191,17 +191,24 @@ select { padding-right: 32px; appearance: none; background-image: linear-gradien
 .tag.topup { color: var(--muted); }
 td > .tag:first-child { margin-left: 0; }
 
+/* Soft status pills: a tinted label, used where a word needs colour */
+.pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--track); color: var(--ink); }
+.pill.red { background: light-dark(#feecea, #3a1f1b); color: var(--critical); }
+.pill.amber { background: light-dark(#fdf3e2, #3a2d17); color: var(--warning); }
+.pill.green { background: var(--accent-soft); color: var(--accent); }
+
 /* Tables */
 .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .table { width: 100%; border-collapse: collapse; }
-.table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 9px 14px; background: var(--subtle); border-bottom: 1px solid var(--line); white-space: nowrap; }
-.table td { padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 10px 16px; background: var(--subtle); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table td { padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .table tbody tr:hover td { background: var(--hover); }
 .table tr:last-child td { border-bottom: 0; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table .strong { font-weight: 500; }
 .table td a { font-weight: 500; }
 .table td a:hover { color: var(--accent); }
-.sub-cell { display: block; color: var(--muted); font-size: 12px; }
+.sub-cell { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 .why-cell { color: var(--muted); font-size: 13px; min-width: 260px; }
 .stock-table td:nth-child(6) { min-width: 220px; }
 
