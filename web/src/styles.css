@@ -1,28 +1,36 @@
-/* Admin style: light grey ground, white bordered cards, compact type, one blue for actions.
-   Red and amber are kept for stock status; every status also has a label. */
+/* Calm admin style: soft grey-green ground, white bordered cards, a dark forest sidebar and one
+   green for actions. Red and amber are kept for stock status; every status also has a label. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f6f3ec, #111315);
-  --surface: light-dark(#fffdf8, #1a1d20);
-  --subtle: light-dark(#faf7f0, #202428);
-  --hover: light-dark(#f2eee5, #24282c);
-  --side-bg: light-dark(#efeadf, #15181a);
-  --ink: light-dark(#1f1d1a, #e6e8ea);
-  --muted: light-dark(#5f5a52, #9aa1a8);
-  --faint: light-dark(#8d877c, #6f777f);
-  --line: light-dark(#e6e0d4, #2c3136);
-  --track: light-dark(#ece6da, #2a2f34);
-  --accent: light-dark(#1f5fd1, #5b8def);
-  --accent-ink: #ffffff;
-  --accent-soft: light-dark(#e6edf9, #1c2a44);
-  --hist: light-dark(#b3ab9d, #5f6b77);
-  --critical: light-dark(#c4320a, #f0714f);
-  --critical-fill: #e0491f;
-  --warning-fill: #f2b000;
-  --good: light-dark(#1f7a4d, #4cc38a);
-  --shadow: 0 1px 0 light-dark(#3a2f1a0d, #00000040);
-  --text: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --r: 10px;
+  --bg: light-dark(#f4f5f2, #0c1310);
+  --surface: light-dark(#ffffff, #131c17);
+  --subtle: light-dark(#fafbf9, #18221c);
+  --hover: light-dark(#f1f3ef, #1c2821);
+  --side-bg: light-dark(#eef0ec, #101914);
+  --side-ink: #c9d2cc;
+  --side-faint: #7d8a82;
+  --side-active: #1c2b22;
+  --side-line: #24352b;
+  --ink: light-dark(#121a15, #e4ebe6);
+  --muted: light-dark(#5e6660, #9aa69f);
+  --faint: light-dark(#6b746e, #76827b);
+  --line: light-dark(#e4e7e2, #26332b);
+  --track: light-dark(#eef0ec, #233029);
+  --accent: light-dark(#0e6b45, #3fbf80);
+  --accent-bright: #1fa56a;
+  --accent-ink: light-dark(#ffffff, #04140b);
+  --accent-soft: light-dark(#e6f5ec, #163326);
+  --hist: light-dark(#c9cfc8, #4d5a52);
+  --critical: light-dark(#b42318, #f2796c);
+  --critical-fill: #e5484d;
+  --warning: light-dark(#a15c07, #f0b45c);
+  --warning-fill: #e8a33a;
+  --good: light-dark(#0e6b45, #3fbf80);
+  --shadow: 0 1px 2px light-dark(#0f1a140a, #00000040);
+  --text: Geist, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --r: 12px;
+  --r-card: 14px;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -96,7 +104,7 @@ button, input, select { font: inherit; color: inherit; }
 .section-head h2 a:hover { color: var(--accent); }
 .section-head > a { color: var(--accent); font-size: 13px; font-weight: 500; }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-top: 16px; }
-.panel, .card-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.panel, .card-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .panel { padding: 16px; }
 .panel-title { font-size: 15px; margin-bottom: 4px; }
 .big-line { font-size: 18px; font-weight: 600; margin-top: 8px; }
@@ -107,11 +115,11 @@ button, input, select { font: inherit; color: inherit; }
 .card-head > a { color: var(--accent); font-size: 13px; font-weight: 500; }
 .card-body { padding: 14px 16px 16px; }
 .card-body.flush { padding: 0; }
-.card-body.flush .table-wrap { border: 0; border-radius: 0 0 var(--r) var(--r); box-shadow: none; }
+.card-body.flush .table-wrap { border: 0; border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: none; }
 
 /* Today */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.kpi { display: grid; gap: 2px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.kpi { display: grid; gap: 2px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .kpi:hover { border-color: var(--faint); }
 .kpi-label { color: var(--muted); font-size: 13px; font-weight: 500; }
 .kpi-value { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
@@ -175,7 +183,7 @@ select { padding-right: 32px; appearance: none; background-image: linear-gradien
 td > .tag:first-child { margin-left: 0; }
 
 /* Tables */
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .table { width: 100%; border-collapse: collapse; }
 .table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 9px 14px; background: var(--subtle); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .table td { padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
