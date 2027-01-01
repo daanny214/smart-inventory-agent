@@ -211,6 +211,16 @@ select { padding-right: 32px; appearance: none; background-image: linear-gradien
 .tag.topup { color: var(--muted); }
 td > .tag:first-child { margin-left: 0; }
 
+/* Toolbar on top of a table card: segmented filter, search, select */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.toolbar .search { flex: 1 1 200px; max-width: 280px; margin-left: auto; }
+.seg-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--hover); }
+.seg-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer; }
+.seg-tabs button:hover { color: var(--ink); }
+.seg-tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px #0f1a1414; }
+.seg-count { color: var(--faint); font-variant-numeric: tabular-nums; }
+.table-foot { padding: 12px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
 /* Soft status pills: a tinted label, used where a word needs colour */
 .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--track); color: var(--ink); }
 .pill.red { background: light-dark(#feecea, #3a1f1b); color: var(--critical); }

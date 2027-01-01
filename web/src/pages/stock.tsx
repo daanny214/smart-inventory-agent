@@ -9,10 +9,13 @@ import type { StockRow } from "../lib/types";
 
 const STATUS = [
   { value: "", label: "All" },
-  { value: "critical", label: "Empty within 3 days" },
-  { value: "warning", label: "Empty this week" },
-  { value: "ok", label: "Fine" },
+  { value: "critical", label: "Within 3 days" },
+  { value: "warning", label: "This week" },
+  { value: "on-order", label: "On order" },
+  { value: "new", label: "New" },
 ];
+
+const matches = (r: StockRow, status: string) => (status === "on-order" ? r.on_order > 0 : !status || r.status === status);
 
 /** Stock health at a glance; each card filters the table to its products. */
 const Health = ({ rows, onPick }: { rows: StockRow[]; onPick: (status: string) => void }) => {
@@ -81,37 +84,42 @@ export const StockPage = () => {
         actions={<Link className="button pink" to="/stock/new">Add product</Link>}
       />
       {stock.data && <Health rows={stock.data} onPick={(value) => set("status", value)} />}
-      <div className="filters">
-        <label className="search">
-          <span className="sr">Search products</span>
-          <input id="search" type="search" placeholder="Search products" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        <label className="select">
-          <span className="sr">Status</span>
-          <select id="status" value={status} onChange={(e) => set("status", e.target.value)}>
-            {STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-        </label>
-        <label className="select">
-          <span className="sr">Category</span>
-          <select id="category" value={category} onChange={(e) => set("category", e.target.value)}>
-            <option value="">All categories</option>
-            {categories.map((c) => <option key={c} value={c}>{title(c)}</option>)}
-          </select>
-        </label>
-      </div>
       <Loaded query={stock} what="stock">
         {(rows) => {
           const q = query.trim().toLowerCase();
-          const matches = (r: StockRow) => (status === "on-order" ? r.on_order > 0 : !status || r.status === status);
-          const shown = rows.filter((r) => matches(r) && (!category || r.category === category) && r.name.toLowerCase().includes(q));
-          return shown.length && today.data ? (
-            <>
-              <p className="count-line">{shown.length} of {rows.length} products</p>
-              <Table rows={shown} day={today.data.day} />
-            </>
-          ) : (
-            <p className="empty">{today.data ? "No products match." : "Loading…"}</p>
+          const shown = rows.filter((r) => matches(r, status) && (!category || r.category === category) && r.name.toLowerCase().includes(q));
+          const tabs = STATUS.map((t) => ({ ...t, count: rows.filter((r) => matches(r, t.value)).length })).filter((t) => t.count || !t.value || t.value === status);
+          return (
+            <section className="card-box">
+              <div className="toolbar">
+                <div className="seg-tabs" role="tablist" aria-label="Filter by status">
+                  {tabs.map((t) => (
+                    <button key={t.value} role="tab" aria-selected={t.value === status} onClick={() => set("status", t.value)}>
+                      {t.label} <span className="seg-count">{t.count}</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="search">
+                  <span className="sr">Search products</span>
+                  <input id="search" type="search" placeholder="Search products" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+                </label>
+                <label className="select">
+                  <span className="sr">Category</span>
+                  <select id="category" value={category} onChange={(e) => set("category", e.target.value)}>
+                    <option value="">All categories</option>
+                    {categories.map((c) => <option key={c} value={c}>{title(c)}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="card-body flush">
+                {shown.length && today.data ? (
+                  <Table rows={shown} day={today.data.day} />
+                ) : (
+                  <p className="empty pad">{today.data ? "No products match." : "Loading…"}</p>
+                )}
+              </div>
+              <p className="table-foot">{shown.length} of {rows.length} products</p>
+            </section>
           );
         }}
       </Loaded>
