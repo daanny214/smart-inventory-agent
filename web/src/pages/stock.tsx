@@ -14,6 +14,27 @@ const STATUS = [
   { value: "ok", label: "Fine" },
 ];
 
+/** Stock health at a glance; each card filters the table to its products. */
+const Health = ({ rows, onPick }: { rows: StockRow[]; onPick: (status: string) => void }) => {
+  const count = (status: string) => rows.filter((r) => r.status === status).length;
+  const cards = [
+    { status: "critical", label: "Empty within 3 days", value: count("critical"), tone: "hot" },
+    { status: "warning", label: "Empty this week", value: count("warning"), tone: "amber" },
+    { status: "on-order", label: "On order", value: rows.filter((r) => r.on_order > 0).length, tone: "" },
+    { status: "ok", label: "Fine for now", value: count("ok"), tone: "" },
+  ];
+  return (
+    <div className="kpis">
+      {cards.map((c) => (
+        <button key={c.label} className="kpi" onClick={() => onPick(c.status)}>
+          <span className="kpi-label">{c.label}</span>
+          <span className={`kpi-value${c.value && c.tone ? ` ${c.tone}` : ""}`}>{c.value}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
+
 const Table = ({ rows, day }: { rows: StockRow[]; day: string }) => (
   <div className="table-wrap">
     <table className="table stack stock-table">
@@ -59,6 +80,7 @@ export const StockPage = () => {
         lead="Every product, soonest empty first. Runs out assumes no new orders beyond those already on the way."
         actions={<Link className="button pink" to="/stock/new">Add product</Link>}
       />
+      {stock.data && <Health rows={stock.data} onPick={(value) => set("status", value)} />}
       <div className="filters">
         <label className="search">
           <span className="sr">Search products</span>
@@ -81,7 +103,8 @@ export const StockPage = () => {
       <Loaded query={stock} what="stock">
         {(rows) => {
           const q = query.trim().toLowerCase();
-          const shown = rows.filter((r) => (!status || r.status === status) && (!category || r.category === category) && r.name.toLowerCase().includes(q));
+          const matches = (r: StockRow) => (status === "on-order" ? r.on_order > 0 : !status || r.status === status);
+          const shown = rows.filter((r) => matches(r) && (!category || r.category === category) && r.name.toLowerCase().includes(q));
           return shown.length && today.data ? (
             <>
               <p className="count-line">{shown.length} of {rows.length} products</p>

@@ -129,6 +129,7 @@ button, input, select { font: inherit; color: inherit; }
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 .kpi { display: grid; gap: 8px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .kpi:hover { border-color: var(--faint); }
+button.kpi { text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .kpi-label { color: var(--muted); font-size: 13px; font-weight: 500; }
 .kpi-value { font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpi-value.hot { color: var(--critical); }
