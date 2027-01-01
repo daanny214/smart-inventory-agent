@@ -1,7 +1,8 @@
 """Keep purchase orders and their approval status in a JSON file.
 
 draft → approved → sent → received, or draft → rejected. Only the owner moves an order
-on; every step is recorded with its time.
+on; every step is recorded with its time. A draft nobody acted on expires when a later day's
+plan replaces it, so the owner only ever sees today's drafts to approve.
 """
 
 import json
@@ -15,6 +16,7 @@ APPROVED = "approved"
 REJECTED = "rejected"
 SENT = "sent"
 RECEIVED = "received"
+EXPIRED = "expired"
 
 NEXT = {
     DRAFT: {APPROVED, REJECTED},
@@ -22,6 +24,7 @@ NEXT = {
     REJECTED: set(),
     SENT: {RECEIVED},
     RECEIVED: set(),
+    EXPIRED: set(),
 }
 DEFAULT_PATH = Path("state/orders.json")
 
@@ -64,6 +67,14 @@ class OrderBook:
         """Save new drafts. A draft replaces an unapproved one with the same number (the plan
         was re-run); orders the owner already acted on are kept as they are."""
         orders = {po.number: po for po in self.all()}
+        now = datetime.now().isoformat(timespec="seconds")
+        # Drafts from an earlier day's plan are out of date once a newer plan exists.
+        newest = max((po.day for po in drafts), default=None)
+        for old in orders.values():
+            if newest and old.status == DRAFT and old.day < newest:
+                old.status = EXPIRED
+                note = f"Replaced by the {newest.day} {newest:%b} plan"
+                old.history.append({"status": EXPIRED, "at": now, "note": note})
         added = []
         for po in drafts:
             if po.number in orders and orders[po.number].status != DRAFT:

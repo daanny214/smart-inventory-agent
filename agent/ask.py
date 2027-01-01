@@ -31,6 +31,7 @@ ORDER_STEPS = {
     "sent": "sent to the supplier, goods on the way",
     "received": "goods received and put on the shelf",
     "rejected": "rejected by the owner",
+    "expired": "an old draft, replaced by a later day's plan",
 }
 
 SYSTEM = """You are the shop assistant inside the stock app of {shop}, a provisions shop in Lagos, \
