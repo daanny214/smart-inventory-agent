@@ -226,6 +226,7 @@ td > .tag:first-child { margin-left: 0; }
 .pill.red { background: light-dark(#feecea, #3a1f1b); color: var(--critical); }
 .pill.amber { background: light-dark(#fdf3e2, #3a2d17); color: var(--warning); }
 .pill.green { background: var(--accent-soft); color: var(--accent); }
+.pill.blue { background: light-dark(#e8f0fc, #1a2740); color: light-dark(#1d4e9e, #8fb3f0); }
 
 /* Tables */
 .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
@@ -248,6 +249,7 @@ td > .tag:first-child { margin-left: 0; }
 .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--hist); }
 .fill.critical { background: var(--critical-fill); }
 .fill.warning { background: var(--warning-fill); }
+.fill.ok { background: var(--accent-bright); }
 .track .week { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
 .when { font-size: 12px; white-space: nowrap; color: var(--muted); }
 .when.critical { color: var(--critical); font-weight: 600; }

@@ -38,11 +38,20 @@ const Health = ({ rows, onPick }: { rows: StockRow[]; onPick: (status: string) =
   );
 };
 
+/** What to do about a product, as a coloured label: act by a date, on order, fine or new. */
+const StatusLabel = ({ r }: { r: StockRow }) => {
+  if (r.status === "new") return <span className="pill">New · learning</span>;
+  if (r.status === "ok") return <span className="pill green">Fine</span>;
+  if (r.on_order > 0) return <span className="pill blue">On order</span>;
+  const tone = r.status === "critical" ? "red" : "amber";
+  return <span className={`pill ${tone}`}>{r.early_warning ? `Act by ${fmt(r.early_warning)}` : "Act soon"}</span>;
+};
+
 const Table = ({ rows, day }: { rows: StockRow[]; day: string }) => (
   <div className="table-wrap">
     <table className="table stack stock-table">
       <thead>
-        <tr><th>Product</th><th>Supplier</th><th className="num">On shelf</th><th className="num">On the way</th><th className="num">A day</th><th>Runs out</th><th>Act by</th></tr>
+        <tr><th>Product</th><th>Supplier</th><th className="num">On shelf</th><th className="num">On the way</th><th className="num">A day</th><th>Runs out</th><th>Status</th></tr>
       </thead>
       <tbody>
         {rows.map((r) => (
@@ -50,10 +59,10 @@ const Table = ({ rows, day }: { rows: StockRow[]; day: string }) => (
             <td><Link to={`/stock/${r.product_id}`}>{r.name}</Link><span className="sub-cell">{title(r.category)}</span></td>
             <td>{r.supplier}</td>
             <td className="num">{r.on_hand}</td>
-            <td className="num">{r.on_order || "–"}</td>
+            <td className={r.on_order ? "num" : "num muted-cell"}>{r.on_order || "–"}</td>
             <td className="num">{r.daily_forecast.toFixed(1)}</td>
             <td><StockBar row={r} today={day} /></td>
-            <td className="nowrap">{r.early_warning ? fmt(r.early_warning) : "No rush"}</td>
+            <td><StatusLabel r={r} /></td>
           </tr>
         ))}
       </tbody>
