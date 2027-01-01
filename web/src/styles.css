@@ -200,6 +200,7 @@ select { padding-right: 32px; appearance: none; background-image: linear-gradien
 .state.received, .state.stock-new { background: var(--accent-soft); }
 .state.received::before, .state.stock-new::before { background: var(--accent); }
 .state.rejected, .state.stock-critical { background: light-dark(#fde8e2, #3a1f19); }
+.state.expired { color: var(--muted); }
 .state.rejected::before, .state.stock-critical::before { background: var(--critical-fill); }
 .state.stock-warning { background: light-dark(#fff4d6, #3a3118); }
 .state.stock-warning::before { background: var(--warning-fill); }

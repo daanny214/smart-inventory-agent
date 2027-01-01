@@ -10,6 +10,7 @@ const TABS = [
   { status: "sent", label: "Sent" },
   { status: "received", label: "Received" },
   { status: "rejected", label: "Rejected" },
+  { status: "expired", label: "Expired" },
   { status: "", label: "All" },
 ];
 

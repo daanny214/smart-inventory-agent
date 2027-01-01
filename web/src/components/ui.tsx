@@ -36,7 +36,7 @@ export const Loaded = <T,>({ query, what, children }: { query: UseQueryResult<T>
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>;
 
-const ORDER_LABEL: Record<OrderStatus, string> = { draft: "To approve", approved: "Approved", sent: "Sent", received: "Received", rejected: "Rejected" };
+const ORDER_LABEL: Record<OrderStatus, string> = { draft: "To approve", approved: "Approved", sent: "Sent", received: "Received", rejected: "Rejected", expired: "Expired" };
 export const OrderPill = ({ status }: { status: OrderStatus }) => <span className={`state ${status}`}>{ORDER_LABEL[status]}</span>;
 
 const STOCK_LABEL: Record<Status, string> = { critical: "Within 3 days", warning: "This week", ok: "Fine", new: "New" };

@@ -1,5 +1,5 @@
 export type Status = "critical" | "warning" | "ok" | "new";
-export type OrderStatus = "draft" | "approved" | "sent" | "received" | "rejected";
+export type OrderStatus = "draft" | "approved" | "sent" | "received" | "rejected" | "expired";
 
 export type Brief = { text: string; source: string };
 

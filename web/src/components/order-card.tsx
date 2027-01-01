@@ -22,6 +22,7 @@ const STEPS: { status: OrderStatus; label: string }[] = [
   { status: "sent", label: "Sent to supplier" },
   { status: "received", label: "Goods received" },
   { status: "rejected", label: "Rejected" },
+  { status: "expired", label: "Expired, replaced by a newer plan" },
 ];
 
 const SETTLE_MS = 1200;
@@ -50,6 +51,7 @@ export const OrderCard = ({ order: o }: { order: Order }) => {
     setTimeout(() => setCopied(false), 1500);
   };
   const rejectedWhy = [...o.history].reverse().find((s) => s.status === "rejected")?.note;
+  const expiredWhy = o.history.find((s) => s.status === "expired")?.note;
 
   return (
     <article className="order">
@@ -136,6 +138,7 @@ export const OrderCard = ({ order: o }: { order: Order }) => {
             <span>{s.label}</span>
             <time>{timeOf(o, s.status)}</time>
             {s.status === "rejected" && rejectedWhy && <em>{rejectedWhy}</em>}
+            {s.status === "expired" && expiredWhy && <em>{expiredWhy}</em>}
           </li>
         ))}
       </ol>
